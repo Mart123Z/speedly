@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Speedly — courses entre amis</title>
+  <meta name="description" content="Jeu de course multijoueur : l'écran affiche la course, les téléphones deviennent des manettes.">
+  <meta name="theme-color" content="#14122b">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Speedly">
+  <link rel="stylesheet" href="css/common.css">
+  <script>
+    // Lien de QR code ouvert sur la page d'accueil -> direction la manette
+    const c = new URLSearchParams(location.search).get('code');
+    if (c) location.replace('manette.html?code=' + encodeURIComponent(c));
+  </script>
+  <style>
+    body { display: flex; align-items: center; justify-content: center; min-height: 100vh; min-height: 100dvh; padding: 24px; padding-top: max(24px, env(safe-area-inset-top)); }
+    .home { width: 100%; max-width: 900px; text-align: center; }
+    .home .logo { font-size: clamp(48px, 12vw, 110px); display: inline-flex; }
+    .tag { color: var(--muted); font-size: clamp(15px, 2.4vw, 20px); margin: 6px 0 32px; }
+    .choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 20px; }
+    .choice { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 34px 20px; border-radius: 28px; text-decoration: none; color: #fff;
+      background: linear-gradient(160deg, var(--a), var(--b)); box-shadow: 0 10px 0 rgba(0,0,0,.35), 0 20px 40px rgba(0,0,0,.35); transition: transform .12s; }
+    .choice:active { transform: translateY(6px); box-shadow: 0 4px 0 rgba(0,0,0,.35); }
+    .choice .e { font-size: 72px; line-height: 1; }
+    .choice b { font-size: 26px; font-family: var(--display); letter-spacing: .5px; }
+    .choice small { opacity: .9; font-size: 15px; }
+    .how { margin-top: 34px; display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; text-align: left; }
+    .how div { background: var(--card); border-radius: 18px; padding: 14px 16px; font-size: 14px; color: var(--muted); }
+    .how b { color: #fff; display: block; font-size: 16px; margin-bottom: 4px; }
+    .road { position: fixed; inset: auto 0 0 0; height: 10px; background: repeating-linear-gradient(90deg, #ffc21a 0 40px, transparent 40px 80px); opacity: .5; animation: road 1s linear infinite; }
+    @keyframes road { to { background-position: 80px 0; } }
+  </style>
+</head>
+<body>
+  <main class="home">
+    <div class="logo">SPEEDLY<span>🏁</span></div>
+    <p class="tag">La course entre amis : un grand écran, vos téléphones comme manettes.</p>
+    <div class="choices">
+      <a class="choice" href="ecran.html" style="--a:#2f8bff;--b:#5b3cff">
+        <span class="e">📺</span><b>Grand écran</b><small>PC, tablette ou TV : affiche la course</small>
+      </a>
+      <a class="choice" href="manette.html" style="--a:#ff3b5c;--b:#ff8a1a">
+        <span class="e">🎮</span><b>Manette</b><small>Ton téléphone devient la manette</small>
+      </a>
+    </div>
+    <div class="how">
+      <div><b>1. Lance le grand écran</b>Sur l'ordinateur ou la tablette posée devant tout le monde.</div>
+      <div><b>2. Scanne le QR code</b>Chaque joueur rejoint avec son téléphone (4 max).</div>
+      <div><b>3. Choisis ton pilote</b>Kart, moto… ta progression est sauvegardée sur ton profil.</div>
+      <div><b>4. Fonce !</b>Dérape, ramasse des objets, grimpe de niveau.</div>
+    </div>
+  </main>
+  <div class="road"></div>
+  <script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});</script>
+</body>
+</html>

@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <title>Speedly — Manette</title>
+  <meta name="theme-color" content="#14122b">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Speedly">
+  <link rel="stylesheet" href="css/common.css">
+  <link rel="stylesheet" href="css/manette.css">
+</head>
+<body class="pad-app">
+
+  <!-- CRÉATION DU COMPTE -->
+  <section id="vSetup" class="view">
+    <div class="wrap">
+      <div class="logo big">SPEEDLY<span>🏁</span></div>
+      <h2>Crée ton pilote</h2>
+      <label class="field"><span>Ton pseudo</span><input id="setupName" maxlength="14" autocomplete="nickname" placeholder="ex. Flash"></label>
+      <div class="field"><span>Ton personnage</span></div>
+      <div id="setupChars" class="grid chars"></div>
+      <button id="setupGo" class="big-btn">C'est parti ! 🚀</button>
+      <button id="setupImport" class="link">J'ai déjà un compte (code de sauvegarde)</button>
+    </div>
+  </section>
+
+  <!-- ACCUEIL -->
+  <section id="vHome" class="view">
+    <div class="wrap">
+      <div class="profile-head" id="homeHead"></div>
+      <div class="card join">
+        <h3>Rejoindre une partie</h3>
+        <p class="muted">Scanne le QR code de l'écran, ou entre son code :</p>
+        <div class="code-row">
+          <input id="joinCode" maxlength="4" autocapitalize="characters" autocomplete="off" placeholder="ABCD">
+          <button id="joinBtn" class="big-btn small">Rejoindre</button>
+        </div>
+      </div>
+      <div class="menu-row">
+        <button class="tile" data-go="vProfile">📊<span>Mon profil</span></button>
+        <button class="tile" data-go="vGarage">🔧<span>Garage</span></button>
+        <a class="tile" href="ecran.html">📺<span>Grand écran</span></a>
+      </div>
+      <div id="installHint" class="card hint-install"></div>
+    </div>
+  </section>
+
+  <!-- PROFIL -->
+  <section id="vProfile" class="view">
+    <div class="wrap">
+      <div class="topbar"><button class="back" data-go="vHome">‹ Retour</button><h2>Mon profil</h2></div>
+      <div class="profile-head" id="profHead"></div>
+      <div id="profStats" class="stats-grid"></div>
+      <h3>Badges</h3>
+      <div id="profBadges" class="badges"></div>
+      <h3>Meilleurs temps</h3>
+      <div id="profTimes" class="list"></div>
+      <h3>Dernières courses</h3>
+      <div id="profHistory" class="list"></div>
+      <h3>Réglages de la manette</h3>
+      <div class="card settings">
+        <div class="set-row"><span>Direction</span>
+          <div class="seg small" data-set="steer">
+            <button data-v="touch">👆 Glisser</button><button data-v="buttons">◀ ▶ Boutons</button><button data-v="tilt">📱 Inclinaison</button>
+          </div></div>
+        <div class="set-row"><span>Accélération automatique</span><div class="seg small" data-set="autoGas"><button data-v="false">Non</button><button data-v="true">Oui</button></div></div>
+        <div class="set-row"><span>Vibrations</span><div class="seg small" data-set="vibrate"><button data-v="true">Oui</button><button data-v="false">Non</button></div></div>
+        <div class="set-row"><span>Sensibilité</span><input type="range" id="sens" min="0.5" max="2" step="0.1"></div>
+      </div>
+      <h3>Compte</h3>
+      <div class="card">
+        <p class="muted">Ton compte est enregistré sur ce téléphone. Pour le transférer sur un autre appareil, copie ton code de sauvegarde.</p>
+        <button id="btnExport" class="chip">📋 Copier mon code de sauvegarde</button>
+        <button id="btnImport" class="chip">📥 Importer un code</button>
+        <button id="btnRename" class="chip">✏️ Changer de pseudo</button>
+        <button id="btnDelete" class="chip danger">🗑️ Supprimer le compte</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- GARAGE -->
+  <section id="vGarage" class="view">
+    <div class="wrap">
+      <div class="topbar"><button class="back" data-go="vHome">‹ Retour</button><h2>Garage</h2><span id="garageCoins" class="coins"></span></div>
+      <p class="muted">Monte de niveau pour débloquer de nouveaux pilotes et véhicules… ou dépense tes pièces 🪙 !</p>
+      <h3>Pilotes</h3>
+      <div id="garageChars" class="grid chars"></div>
+      <h3>Véhicules</h3>
+      <div id="garageVehs" class="grid vehs"></div>
+    </div>
+  </section>
+
+  <!-- SALON (connecté) -->
+  <section id="vLobby" class="view">
+    <div class="wrap">
+      <div class="conn-bar" id="connBar"></div>
+      <div id="lobbyPreview" class="preview"></div>
+      <h3>Pilote</h3>
+      <div id="lobbyChars" class="hscroll"></div>
+      <h3>Véhicule</h3>
+      <div id="lobbyVehs" class="hscroll"></div>
+      <div id="lobbyStats" class="statbars"></div>
+      <div id="leaderBox" class="card leader">
+        <h3>👑 Tu es le J1 : règle la partie</h3>
+        <div class="set-row"><span>Mode</span><div class="seg small" data-lset="mode"><button data-v="course">Course</button><button data-v="gp">Grand Prix</button></div></div>
+        <div class="set-row"><span>Circuit</span><div class="seg small wrapbtn" data-lset="track" id="leaderTracks"></div></div>
+        <div class="set-row"><span>Difficulté</span><div class="seg small" data-lset="difficulty"><button data-v="facile">Facile</button><button data-v="normal">Normal</button><button data-v="expert">Expert</button></div></div>
+        <div class="set-row"><span>Véhicules</span><div class="seg small" data-lset="vehicles"><button data-v="mixte">Mélangés</button><button data-v="kart">Karts</button><button data-v="moto">Motos</button></div></div>
+        <div class="set-row"><span>Ordinateurs</span><div class="seg small" data-lset="cpu"><button data-v="true">Oui</button><button data-v="false">Non</button></div></div>
+        <button id="leaderStart" class="big-btn">Lancer la course ▶</button>
+      </div>
+      <div id="lobbyPlayers" class="mini-players"></div>
+      <div class="lobby-foot">
+        <button id="readyBtn" class="big-btn">Je suis prêt !</button>
+        <button id="leaveBtn" class="link">Quitter la partie</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- MANETTE DE JEU -->
+  <section id="vPad" class="view">
+    <div class="pad">
+      <div class="pad-top">
+        <div id="padPlace" class="pad-place">–</div>
+        <div id="padLap" class="pad-lap">Tour –/–</div>
+        <div id="padCoins" class="pad-coins">🪙 0</div>
+        <button id="padPause" class="pad-pause">⏸</button>
+      </div>
+      <div class="pad-left" id="steerZone">
+        <div class="steer-track"><div class="steer-knob" id="steerKnob"></div></div>
+        <div class="steer-btns"><button id="btnL" class="pbtn">◀</button><button id="btnR" class="pbtn">▶</button></div>
+        <div class="tilt-ind" id="tiltInd"><div></div></div>
+        <div class="zone-label" id="steerLabel">Glisse pour tourner</div>
+      </div>
+      <div class="pad-right">
+        <button id="btnItem" class="pbtn item"><span id="itemEmoji"></span><small>OBJET</small></button>
+        <button id="btnDrift" class="pbtn drift">DÉRAPE<small>maintenir</small></button>
+        <button id="btnBrake" class="pbtn brake">FREIN</button>
+        <button id="btnGas" class="pbtn gas">GAZ</button>
+      </div>
+      <div id="padMsg" class="pad-msg"></div>
+    </div>
+  </section>
+
+  <!-- RÉSULTAT -->
+  <section id="vResult" class="view">
+    <div class="wrap center">
+      <div id="resPlace" class="res-big"></div>
+      <div id="resInfo" class="muted"></div>
+      <div class="xp-box">
+        <div class="xp-line"><span id="resLevel"></span><span id="resXp"></span></div>
+        <div class="xpbar"><div id="resBar"></div></div>
+      </div>
+      <div id="resNews"></div>
+      <button id="resNext" class="big-btn">Continuer ▶</button>
+      <p id="resWait" class="muted">L'écran affiche les résultats…</p>
+    </div>
+  </section>
+
+  <!-- ATTENTE -->
+  <section id="vWait" class="view">
+    <div class="wrap center">
+      <div class="res-big">⏳</div>
+      <h2>Course en cours</h2>
+      <p class="muted">Tu rejoindras la prochaine course automatiquement.</p>
+      <button class="link" id="waitLeave">Quitter</button>
+    </div>
+  </section>
+
+  <div id="connOverlay" class="overlay"><div class="overlay-card"><div class="spinner"></div><p id="connText">Connexion…</p><button class="chip" id="connCancel">Annuler</button></div></div>
+  <div id="rotateHint" class="rotate-hint">🔄 Tourne ton téléphone à l'horizontale</div>
+  <div id="toast" class="toast"></div>
+
+  <script src="vendor/peerjs.min.js"></script>
+  <script type="module" src="js/manette.js"></script>
+</body>
+</html>

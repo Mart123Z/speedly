@@ -53,6 +53,13 @@ export const sfx = {
   finish() { [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, 0.3, 'square', 0.2, i * 0.13)); },
   thunder() { noise(1.2, 0.5, 0, 400); },
   click() { tone(700, 0.05, 'triangle', 0.15); },
+  swoosh() { noise(0.18, 0.25, 0, 2500); },
+  clang() { tone(1800, 0.25, 'square', 0.12); tone(2600, 0.3, 'triangle', 0.1); noise(0.08, 0.2, 0, 6000); },
+  thwack() { noise(0.15, 0.45, 0, 700); tone(160, 0.2, 'sine', 0.3, 0, -80); },
+  splash() { noise(0.9, 0.45, 0, 1500); noise(0.5, 0.3, 0.15, 3000); },
+  whistle() { tone(1400, 0.35, 'sine', 0.2, 0, 300); },
+  jump() { tone(300, 0.25, 'triangle', 0.2, 0, 500); },
+  event() { [784, 988, 1175, 1568].forEach((f, i) => tone(f, 0.12, 'triangle', 0.18, i * 0.08)); },
   join() { tone(523, 0.1, 'triangle', 0.2); tone(784, 0.18, 'triangle', 0.2, 0.1); },
 };
 

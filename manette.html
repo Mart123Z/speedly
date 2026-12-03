@@ -116,11 +116,14 @@
       <div id="lobbyPreview" class="preview"></div>
       <h3>Pilote</h3>
       <div id="lobbyChars" class="hscroll"></div>
-      <h3>Véhicule</h3>
-      <div id="lobbyVehs" class="hscroll"></div>
-      <div id="lobbyStats" class="statbars"></div>
+      <div class="cr-only">
+        <h3>Véhicule</h3>
+        <div id="lobbyVehs" class="hscroll"></div>
+        <div id="lobbyStats" class="statbars"></div>
+      </div>
+      <div class="sw-only card tip">⚔️ <b>Sabres :</b> tiens le téléphone debout comme la poignée d'un sabre. Donne un coup pour attaquer, maintiens <b>PARER</b> et oriente la lame en travers du coup adverse pour bloquer.</div>
       <div id="lobbyPlayers" class="mini-players"></div>
-      <div class="lobby-foot"><button id="readyBtn" class="big-btn">Je suis prêt !</button></div>
+      <div class="lobby-foot cr-only"><button id="readyBtn" class="big-btn">Je suis prêt !</button></div>
     </div>
   </section>
 
@@ -152,6 +155,20 @@
       <div id="padPauseBox" class="pad-pausebox">
         <div class="overlay-card"><h2>⏸ Pause</h2><button id="padResume" class="big-btn">Reprendre</button><button id="padQuit" class="chip">Quitter la course</button></div>
       </div>
+    </div>
+  </section>
+
+  <!-- SABRES : MANETTE -->
+  <section id="vSword" class="view">
+    <div class="sw-pad">
+      <div class="sw-top"><div id="swInfo" class="sw-info">⚔️</div><button id="swMode" class="pad-mini">🎮 Gestes</button><button id="swInv" class="pad-mini">⇄</button><button id="swPause" class="pad-mini">⏸</button></div>
+      <div class="sw-zone" id="swZone">
+        <div class="sw-blade" id="swBlade"><div class="sw-steel"></div><div class="sw-hilt"></div><div class="sw-grip"></div></div>
+        <div class="sw-hint" id="swHint"></div>
+        <div class="sw-state" id="swState"></div>
+      </div>
+      <button class="sw-block" id="swBlock">🛡️ PARER<small>maintenir · tiens la lame en travers du coup</small></button>
+      <div id="swPauseBox" class="pad-pausebox"><div class="overlay-card"><h2>⏸ Pause</h2><button id="swResume" class="big-btn">Reprendre</button><button id="swQuit" class="chip">Quitter le combat</button></div></div>
     </div>
   </section>
 

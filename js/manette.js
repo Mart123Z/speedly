@@ -3,7 +3,7 @@
 // la manette est tournée automatiquement (verrouille la rotation de ton iPhone).
 import { Client } from './net.js';
 import { CHARACTERS, VEHICLES, TRACKS, ITEMS, SLOT_COLORS, getChar, getVehicle, getTrack, combinedStats, placeLabel, WEIGHT_CLASS } from './data.js';
-import { loadProfile, saveProfile, newProfile, deleteProfile, isUnlocked, buyUnlock, applyRaceResult, exportCode, importCode, xpForLevel, BADGES, formatTime } from './profile.js';
+import { loadProfile, saveProfile, newProfile, deleteProfile, isUnlocked, buyUnlock, applyRaceResult, applySabreResult, exportCode, importCode, xpForLevel, BADGES, formatTime } from './profile.js';
 
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
@@ -72,6 +72,7 @@ function onMotion(e) {
   sensors.grav = a;
   if (currentView === 'vPad') tiltFromGravity(a);
   if (currentView === 'vCalib') calWheelSample(a);
+  if (currentView === 'vSword') swordMotion(e);
 }
 
 // Direction visée = bord haut du téléphone. Lacet (gauche/droite) = -alpha, tangage (haut/bas) = beta.
@@ -328,11 +329,14 @@ function renderProfile() {
     ['🪙', s.coinsTotal, 'pièces ramassées'], ['🔥', s.driftBoosts, 'mini-turbos'], ['🎯', s.hits, 'adversaires touchés'],
     ['🛣️', (s.distance / 1000).toFixed(1) + ' km', 'parcourus'], ['⏱️', Math.round(s.timePlayed / 60000) + ' min', 'de jeu'],
     ['❤️', fav ? getChar(fav[0]).emoji : '–', 'perso préféré'], ['📈', s.races ? Math.round(s.wins / s.races * 100) + '%' : '–', 'de victoires'],
+    ['⚔️', s.duelWins + '/' + s.duels, 'duels gagnés'], ['🛡️', s.swordBlocks, 'parades'], ['🗡️', s.soloBest, 'record Solo'],
   ];
   $('#profStats').innerHTML = cells.map(([e, v, l]) => `<div class="stat"><span>${e}</span><b>${v}</b><small>${l}</small></div>`).join('');
   $('#profBadges').innerHTML = BADGES.map(b => `<div class="badge ${p.badges.includes(b.id) ? 'on' : ''}"><span>${b.emoji}</span><b>${b.name}</b><small>${b.desc}</small></div>`).join('');
   $('#profTimes').innerHTML = TRACKS.map(t => `<div class="row"><span>${t.emoji} ${t.name}</span><b>${p.bestTimes[t.id] ? formatTime(p.bestTimes[t.id]) : '—'}</b></div>`).join('');
   $('#profHistory').innerHTML = p.history.length ? p.history.slice(0, 12).map(h => {
+    const d0 = new Date(h.at).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
+    if (h.game === 'sabre') return `<div class="row"><span>⚔️ ${h.mode === 'solo' ? 'Défi Solo' : 'Duel ' + esc(h.opp || '')}</span><span class="muted">${d0}</span><b>${h.mode === 'solo' ? h.soloStage + ' 🗡️' : h.won ? '🏆' : '💦'}</b></div>`;
     const t = getTrack(h.track), d = new Date(h.at);
     return `<div class="row"><span>🏎️ ${getChar(h.char).emoji} ${t.name}</span><span class="muted">${d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })}</span><b>${placeLabel(h.place)}/${h.total}</b></div>`;
   }).join('') : '<p class="muted">Aucune partie pour l\'instant.</p>';
@@ -435,7 +439,8 @@ function onMsg(m) {
     case 'count': padMsg(m.v === 0 ? 'GO !' : String(m.v), 700); vibrate(m.v === 0 ? 120 : 30); if (m.v === 3) recenterTilt(); break;
     case 'st': updatePadStatus(m); break;
     case 'buzz': vibrate(m.p); break;
-    case 'paused': $('#padPauseBox').classList.toggle('on', !!m.v); break;
+    case 'paused': $('#padPauseBox').classList.toggle('on', !!m.v); $('#swPauseBox').classList.toggle('on', !!m.v); break;
+    case 'swst': updateSwordStatus(m); break;
     case 'result': onResult(m); break;
   }
 }
@@ -447,6 +452,7 @@ function onScreen(m) {
   if (me) game.ready = me.ready;
   if (m.screen === 'race' && prev !== 'race') { enterPad(); return; }
   if (m.screen !== 'race' && currentView === 'vPad') stopInputLoop();
+  if (m.screen !== 'duel' && currentView === 'vSword') stopSword();
   followScreen(false);
 }
 
@@ -458,6 +464,9 @@ function followScreen(force) {
     case 'hub': setRemoteText('Choisis un jeu sur l\'écran', 'Vise l\'écran avec ton téléphone, puis appuie sur A.'); return go('vRemote');
     case 'lobby': return go('vLobby');
     case 'race': return currentView === 'vPad' ? null : enterPad();
+    case 'duel':
+      if ((game.info.fighters || []).includes(game.slot)) return currentView === 'vSword' ? null : enterSword();
+      setRemoteText('⚔️ Combat en cours', 'Tu es dans la file d\'attente : le gagnant reste, tu affronteras le prochain !'); return go('vRemote');
     case 'results': return go(Date.now() - game.lastResultAt < 120000 ? 'vResult' : 'vRemote');
     case 'podium': setRemoteText('🏆 Podium !', 'Regarde l\'écran — appuie sur A pour continuer.'); return go('vRemote');
     case 'wait': return go('vWait');
@@ -471,10 +480,12 @@ function setRemoteText(t, s) { $('#remoteTitle').textContent = t; $('#remoteSub'
 // =====================================================================
 function renderLobby() {
   const L = game.info;
+  $('#vLobby').dataset.game = L && L.game || '';
   const me = L && L.players[game.slot];
   const charId = me ? me.char : profile.char, vehId = me ? me.veh : profile.veh;
   const c = getChar(charId), v = getVehicle(vehId);
-  $('#lobbyPreview').innerHTML = `<div class="pv-emoji" style="--c:${c.color}">${c.emoji}<span>${v.emoji}</span></div><div><b>${c.name}</b><br><span class="muted">${v.name} · ${WEIGHT_CLASS[c.cls].label}</span></div>`;
+  const sab = L && L.game === 'sabre';
+  $('#lobbyPreview').innerHTML = `<div class="pv-emoji" style="--c:${c.color}">${c.emoji}<span>${sab ? '⚔️' : v.emoji}</span></div><div><b>${c.name}</b><br><span class="muted">${sab ? 'Prêt pour le duel !' : v.name + ' · ' + WEIGHT_CLASS[c.cls].label}</span></div>`;
   const restrict = L && L.settings ? L.settings.vehicles : 'mixte';
   const mk = (el, list, kind, cur) => {
     el.innerHTML = '';
@@ -628,10 +639,126 @@ function padMsg(text, ms) {
 }
 
 // =====================================================================
+// Sabres — manette (téléphone tenu debout comme une poignée)
+// =====================================================================
+const sw = { guard: 0, block: false, n: 0, lastSwing: 0, yAvg: 0, ySign: 0, loop: null, stroke: null, touchGuard: null };
+function enterSword() {
+  go('vSword');
+  sw.block = false; sw.touchGuard = null;
+  $('#swPauseBox').classList.remove('on');
+  if (!sensors.ok) enableSensors().then(ok => { if (!ok) { profile.settings.swordMode = 'touch'; applySwordMode(); } });
+  applySwordMode();
+  clearInterval(sw.loop);
+  sw.loop = setInterval(() => client && client.send({ t: 'gd', g: Math.round(sw.guard), b: sw.block ? 1 : 0 }), 50);
+}
+function stopSword() { clearInterval(sw.loop); sw.loop = null; }
+function applySwordMode() {
+  const mode = profile.settings.swordMode || 'gesture';
+  $('#swMode').textContent = mode === 'gesture' ? '🎮 Gestes' : '👆 Glisser';
+  $('#swInv').classList.toggle('on', !!profile.settings.swordInv);
+  $('#swHint').innerHTML = mode === 'gesture'
+    ? 'Donne un <b>coup</b> avec le téléphone<br><small>(tu peux aussi glisser le doigt ici)</small>'
+    : '<b>Glisse</b> pour donner un coup<br><small>en parant : glisse pour orienter la lame</small>';
+  drawBlade();
+}
+$('#swMode').onclick = async () => {
+  const next = (profile.settings.swordMode || 'gesture') === 'gesture' ? 'touch' : 'gesture';
+  if (next === 'gesture' && !(await enableSensors())) { toast('Capteurs non autorisés'); return; }
+  profile.settings.swordMode = next; saveProfile(profile); applySwordMode();
+};
+$('#swInv').onclick = () => { profile.settings.swordInv = !profile.settings.swordInv; saveProfile(profile); applySwordMode(); toast(profile.settings.swordInv ? '⇄ Sens des diagonales inversé' : '⇄ Sens normal'); };
+$('#swPause').onclick = () => client && client.send({ t: 'pause' });
+$('#swResume').onclick = () => client && client.send({ t: 'resume' });
+$('#swQuit').onclick = () => { if (confirm('Arrêter le combat pour tout le monde ?')) client && client.send({ t: 'quit' }); };
+holdButton($('#swBlock'), () => { sw.block = true; vibrate(15); drawBlade(); }, () => { sw.block = false; sw.touchGuard = null; drawBlade(); });
+
+const nLine = a => ((((a + 90) % 180) + 180) % 180) - 90;
+function swordMotion(e) {
+  const a = e.accelerationIncludingGravity; if (!a || a.x == null) return;
+  // Téléphone debout = lame verticale. Le signe de l'accéléromètre (iOS/Android) est déduit tout seul.
+  sw.yAvg = sw.yAvg * 0.95 + a.y * 0.05;
+  if (!sw.ySign && Math.abs(sw.yAvg) > 5) sw.ySign = Math.sign(sw.yAvg);
+  const sg = sw.ySign || 1, ux = a.x * sg, uy = a.y * sg;
+  const inv = profile.settings.swordInv ? -1 : 1;
+  if (Math.hypot(ux, uy) > 3 && (profile.settings.swordMode || 'gesture') === 'gesture') {
+    let th = Math.atan2(ux, uy) * DEG;
+    th = clamp(th, -100, 100);
+    sw.guard = clamp(nLine(th * inv), -90, 90);
+    drawBlade();
+  }
+  if ((profile.settings.swordMode || 'gesture') !== 'gesture' || sw.block) return;
+  const r = e.rotationRate; if (!r) return;
+  const rb = r.beta || 0, rg = r.gamma || 0, mag = Math.hypot(rb, rg);
+  const now = performance.now();
+  if (mag > 280 && now - sw.lastSwing > 420) {
+    sw.lastSwing = now;
+    swing(Math.atan2(rg, rb) * DEG * inv + sw.guard);
+  }
+}
+function swing(line) {
+  line = nLine(line);
+  client && client.send({ t: 'sw', a: Math.round(line) });
+  vibrate(20);
+  const b = $('#swBlade'); b.classList.remove('slash'); void b.offsetWidth; b.classList.add('slash');
+  b.style.setProperty('--line', (-line) + 'deg');
+}
+function drawBlade() {
+  const b = $('#swBlade');
+  b.style.transform = `rotate(${-(sw.touchGuard ?? sw.guard)}deg)`;
+  b.classList.toggle('blocking', sw.block);
+  $('#swBlock').classList.toggle('down', sw.block);
+}
+// Glisser : un trait = un coup ; en parant, le doigt oriente la lame
+const swZone = $('#swZone');
+swZone.addEventListener('pointerdown', e => { sw.stroke = { id: e.pointerId, x: e.clientX, y: e.clientY, done: false }; swZone.setPointerCapture(e.pointerId); e.preventDefault(); });
+swZone.addEventListener('pointermove', e => {
+  const st = sw.stroke; if (!st || st.id !== e.pointerId) return;
+  if (sw.block) {
+    const r = swZone.getBoundingClientRect();
+    const g = nLine(Math.atan2(-(e.clientX - (r.left + r.width / 2)), -(e.clientY - (r.top + r.height / 2))) * DEG);
+    sw.touchGuard = g; sw.guard = g; drawBlade(); return;
+  }
+  const dx = e.clientX - st.x, dy = e.clientY - st.y;
+  if (!st.done && Math.hypot(dx, dy) > 45) { st.done = true; swing(Math.atan2(-dx, -dy) * DEG); }
+});
+const swEnd = e => { if (sw.stroke && sw.stroke.id === e.pointerId) sw.stroke = null; };
+swZone.addEventListener('pointerup', swEnd); swZone.addEventListener('pointercancel', swEnd);
+
+function updateSwordStatus(st) {
+  const pips = (n, tot) => Array.from({ length: tot }, (_, k) => k < n ? '●' : '○').join('');
+  $('#swInfo').innerHTML = `Manche ${st.round} · <b>Toi ${pips(st.me, st.toWin)}</b> <span class="muted">vs</span> ${st.oppEmoji} ${esc(st.oppName)} ${pips(st.opp, st.toWin)}${st.lives != null ? ' · ' + '❤️'.repeat(st.lives) : ''}`;
+  const state = st.stun ? 'Sonné ! 💫' : st.recoil ? 'Déséquilibré !' : st.phase === 'intro' ? 'Prépare-toi…' : '';
+  $('#swState').textContent = state;
+  $('#swZone').classList.toggle('hurt', !!st.stun);
+}
+
+function onSabreResult(r) {
+  game.lastResultAt = Date.now();
+  const sum = applySabreResult(profile, r);
+  client && client.send({ t: 'prof', level: profile.level });
+  go('vResult');
+  const win = r.won;
+  $('#resPlace').innerHTML = r.mode === 'solo' ? `${win ? '👑' : '🗡️'}<br>${r.soloStage}<small> adversaire${r.soloStage > 1 ? 's' : ''} battu${r.soloStage > 1 ? 's' : ''}</small>` : `${win ? '🏆' : '💦'}<br>${win ? 'Victoire !' : 'Défaite'}`;
+  $('#resInfo').innerHTML = r.mode === 'solo' ? `⚔️ Défi Solo · record : <b>${profile.stats.soloBest}</b>` : `⚔️ Duel contre ${esc(r.oppName || '')} · ${r.score} – ${r.oppScore}<br>🗡️ ${r.hits} touches · 🛡️ ${r.blocks} parades`;
+  $('#resLevel').textContent = `Niveau ${profile.level}`;
+  $('#resXp').textContent = `+${sum.xp} XP · 🪙 ${profile.coins}`;
+  const need = xpForLevel(profile.level);
+  $('#resBar').style.width = '0%';
+  setTimeout(() => $('#resBar').style.width = Math.round(profile.xp / need * 100) + '%', 100);
+  const news = [];
+  if (sum.levelUp) news.push(`<div class="news lv">⬆️ Niveau ${sum.level} atteint !</div>`);
+  sum.newUnlocks.forEach(u => news.push(`<div class="news">🔓 ${u.emoji} ${u.name} débloqué !</div>`));
+  sum.newBadges.forEach(b => news.push(`<div class="news">${b.emoji} Badge « ${b.name} »</div>`));
+  $('#resNews').innerHTML = news.join('');
+  if (win || sum.levelUp) vibrate([100, 60, 100, 60, 250]);
+}
+
+// =====================================================================
 // Résultat d'une course → progression du profil
 // =====================================================================
 function onResult(r) {
-  stopInputLoop();
+  stopInputLoop(); stopSword();
+  if (r.game === 'sabre') return onSabreResult(r);
   game.lastResultAt = Date.now();
   const sum = applyRaceResult(profile, r);
   client && client.send({ t: 'prof', level: profile.level });

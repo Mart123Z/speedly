@@ -19,6 +19,11 @@ export const BADGES = [
   { id: 'hits_25', emoji: '🎯', name: 'Tireur d\'élite', desc: 'Touche 25 adversaires', test: p => p.stats.hits >= 25 },
   { id: 'all_tracks', emoji: '🗺️', name: 'Globe-trotteur', desc: 'Termine tous les circuits', test: p => TRACKS.every(t => p.bestTimes[t.id]) },
   { id: 'level_10', emoji: '⭐', name: 'Niveau 10', desc: 'Atteins le niveau 10', test: p => p.level >= 10 },
+  { id: 'duel_win', emoji: '⚔️', name: 'Première lame', desc: 'Gagne un duel au sabre', test: p => p.stats.duelWins >= 1 },
+  { id: 'duel_10', emoji: '🥷', name: 'Bretteur', desc: 'Gagne 10 duels', test: p => p.stats.duelWins >= 10 },
+  { id: 'parry_50', emoji: '🛡️', name: 'Mur d\'acier', desc: '50 parades réussies', test: p => p.stats.swordBlocks >= 50 },
+  { id: 'solo_5', emoji: '🗡️', name: 'Maître du sabre', desc: 'Bats 5 adversaires en Solo', test: p => p.stats.soloBest >= 5 },
+  { id: 'solo_8', emoji: '👑', name: 'Invincible', desc: 'Termine le défi Solo', test: p => p.stats.soloBest >= 8 },
 ];
 
 function uid() {
@@ -31,7 +36,7 @@ export function newProfile(name, charId) {
     char: charId, veh: 'kart', level: 1, xp: 0, coins: 0,
     unlocked: [], badges: [],
     settings: { steer: 'tilt', autoGas: false, vibrate: true, sensitivity: 1, gyroPointer: true },
-    stats: { races: 0, wins: 0, podiums: 0, gpWins: 0, gps: 0, coinsTotal: 0, driftBoosts: 0, hits: 0, distance: 0, timePlayed: 0 },
+    stats: { races: 0, wins: 0, podiums: 0, gpWins: 0, gps: 0, coinsTotal: 0, driftBoosts: 0, hits: 0, distance: 0, timePlayed: 0, duels: 0, duelWins: 0, swordHits: 0, swordBlocks: 0, soloBest: 0, jumps: 0 },
     charUse: {}, bestTimes: {}, history: [],
   };
 }
@@ -105,6 +110,26 @@ export function applyRaceResult(p, r) {
   const newUnlocks = lockedBefore.filter(it => p.level >= it.unlock.level);
   saveProfile(p);
   return { xp, levelUp: p.level > prevLevel, level: p.level, newBadges, newUnlocks, newRecord };
+}
+
+// Résultat d'un combat de Sabres
+export function applySabreResult(p, r) {
+  const prevLevel = p.level;
+  const lockedBefore = [...CHARACTERS.map(c => ['char', c]), ...VEHICLES.map(v => ['veh', v])].filter(([k, it]) => !isUnlocked(p, k, it)).map(([, it]) => it);
+  let xp = 20 + (r.hits || 0) * 3 + (r.blocks || 0) * 2;
+  if (r.mode === 'duel') { p.stats.duels++; if (r.won) { p.stats.duelWins++; xp += 40; } }
+  else { xp += (r.soloStage || 0) * 18 + (r.won ? 80 : 0); p.stats.soloBest = Math.max(p.stats.soloBest || 0, r.soloStage || 0); }
+  p.stats.swordHits += r.hits || 0; p.stats.swordBlocks += r.blocks || 0;
+  p.coins += (r.won ? 12 : 4) + Math.floor((r.hits || 0) / 2) + (r.soloStage || 0) * 3;
+  p.history.unshift({ at: Date.now(), game: 'sabre', mode: r.mode, won: !!r.won, soloStage: r.soloStage, opp: r.oppName, score: r.score, oppScore: r.oppScore });
+  p.history = p.history.slice(0, 30);
+  p.xp += xp;
+  while (p.xp >= xpForLevel(p.level)) { p.xp -= xpForLevel(p.level); p.level++; }
+  const newBadges = [];
+  for (const b of BADGES) if (!p.badges.includes(b.id) && b.test(p)) { p.badges.push(b.id); newBadges.push(b); }
+  const newUnlocks = lockedBefore.filter(it => p.level >= it.unlock.level);
+  saveProfile(p);
+  return { xp, levelUp: p.level > prevLevel, level: p.level, newBadges, newUnlocks };
 }
 
 // Sauvegarde transférable (code texte) pour changer de téléphone

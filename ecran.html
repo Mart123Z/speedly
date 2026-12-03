@@ -82,6 +82,55 @@
     </div>
   </section>
 
+  <!-- SABRES : SALON -->
+  <section id="swLobby" class="view">
+    <div class="lobby-grid">
+      <div class="players-col">
+        <div class="lobby-title"><button id="swBack" class="chip big">‹ Jeux</button><h1>⚔️ Sabres</h1></div>
+        <div id="swVs" class="vs-row"></div>
+        <div id="swQueue" class="sw-queue"></div>
+        <div class="sw-help">
+          <div><b>📱 Attaquer</b>Donne un coup avec le téléphone (ou glisse sur l'écran)</div>
+          <div><b>🛡️ Parer</b>Maintiens PARER et tiens ta lame en travers du coup</div>
+          <div><b>🌊 Gagner</b>Pousse l'adversaire hors du ponton !</div>
+        </div>
+        <div class="lobby-foot"><p class="hint">Choisis ton personnage sur ton téléphone.</p><button id="swStart" class="big-btn" disabled>⚔️ Combattre !</button></div>
+      </div>
+      <div class="settings-card">
+        <h3>Mode</h3>
+        <div class="seg" data-key="mode"><button data-v="duel">⚔️ Duel 1 contre 1</button><button data-v="solo">🤖 Solo</button></div>
+        <h3>Arène</h3>
+        <div id="swArenas" class="arenas"></div>
+        <div class="only-duel">
+          <h3>Manches gagnantes</h3>
+          <div class="seg" data-key="rounds"><button data-v="1">1</button><button data-v="2">2</button><button data-v="3">3</button></div>
+        </div>
+        <div class="only-solo">
+          <h3>Difficulté du défi</h3>
+          <div class="seg" data-key="difficulty"><button data-v="facile">Facile</button><button data-v="normal">Normal</button><button data-v="expert">Expert</button></div>
+          <button id="swSoloWho" class="chip big" style="display:none">Changer</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SABRES : COMBAT -->
+  <section id="duel" class="view"></section>
+
+  <!-- SABRES : RÉSULTAT -->
+  <section id="swResults" class="view">
+    <div class="results-card sw-res">
+      <div id="swResWinner"></div>
+      <h1 id="swResTitle"></h1>
+      <div id="swResSub" class="res-sub"></div>
+      <div id="swResStats" class="res-table"></div>
+      <div class="res-actions">
+        <button id="swNext" class="big-btn">Continuer ▶</button>
+        <button id="swLobbyBtn" class="chip big">Retour au salon</button>
+      </div>
+    </div>
+  </section>
+
   <!-- COURSE -->
   <section id="race" class="view"></section>
 

@@ -8,6 +8,7 @@ import { computeTrackData } from './games/carrace/track.js';
 import { Race } from './games/carrace/race.js';
 import { initAudio, sfx, playMusic, stopMusic, setMuted, muted } from './audio.js';
 import { formatTime } from './profile.js';
+import { createSabre } from './games/sabre/host.js';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -62,6 +63,7 @@ function handleMsg(id, m) {
   const p = slot >= 0 ? state.players[slot] : null;
   if (m.t === 'hello') return onHello(id, m);
   if (!p) return;
+  if (state.game === 'sabre' && sabre.handleMsg(slot, m)) return;
   switch (m.t) {
     case 'in': state.inputs[slot] = { steer: +m.s || 0, gas: m.g ? 1 : 0, brake: m.b ? 1 : 0, drift: m.d ? 1 : 0, item: m.i | 0 }; return;
     case 'ptr': moveCursor(slot, m.x, m.y); return;
@@ -76,9 +78,9 @@ function handleMsg(id, m) {
     case 'ready': p.ready = !!m.v; refreshPlayers(); return;
     case 'start': if (state.screen === 'lobby') startFromLobby(); return;
     case 'next': nextAction(); return;
-    case 'pause': if (state.race) setPause(!state.race.paused); return;
-    case 'resume': if (state.race) setPause(false); return;
-    case 'quit': if (state.race) backToLobby(); return;
+    case 'pause': setPause(!paused); return;
+    case 'resume': setPause(false); return;
+    case 'quit': if (state.race) backToLobby(); else if (state.game === 'sabre') sabre.backToLobby(); return;
     case 'prof': p.level = m.level || p.level; refreshPlayers(); return;
   }
 }
@@ -110,6 +112,8 @@ function screenPayload(p) {
   return {
     t: 'screen', screen: p && p.waiting && state.screen === 'race' ? 'wait' : state.screen,
     game: state.game, orientation: g ? g.orientation : 'portrait',
+    fighters: state.game === 'sabre' ? sabre.fightersFor() : [],
+    sabre: state.sabre ? state.sabre.settings : null,
     settings: state.settings,
     players: state.players.map((q, i) => q && { slot: i, name: q.name, char: q.char, veh: q.veh, level: q.level, ready: q.ready, connected: q.connected, kind: q.kind }),
   };
@@ -117,7 +121,7 @@ function screenPayload(p) {
 function sendScreen(p) { if (p && p.kind === 'phone' && p.connected) host.send(p.conn, screenPayload(p)); }
 function broadcastScreen() { state.players.forEach(p => sendScreen(p)); }
 
-function refreshPlayers() { renderPbar(); renderSlots(); broadcastScreen(); }
+function refreshPlayers() { renderPbar(); renderSlots(); if (state.game === 'sabre' && state.screen === 'lobby') sabre.renderLobby(); broadcastScreen(); }
 
 function show(id) {
   document.querySelectorAll('.view').forEach(v => v.classList.toggle('active', v.id === id));
@@ -125,8 +129,10 @@ function show(id) {
 }
 function setScreen(s) {
   state.screen = s;
-  show({ hub: 'hub', lobby: 'crLobby', race: 'race', results: 'results', podium: 'podium' }[s]);
-  if (s === 'race') hideAllCursors();
+  const sab = state.game === 'sabre';
+  show({ hub: 'hub', lobby: sab ? 'swLobby' : 'crLobby', race: 'race', duel: 'duel', results: sab ? 'swResults' : 'results', podium: 'podium' }[s]);
+  if (s === 'race' || s === 'duel') hideAllCursors();
+  if (s !== 'race' && s !== 'duel' && paused) { paused = false; $('#pause').classList.remove('on'); host.broadcast({ t: 'paused', v: false }); }
   broadcastScreen();
 }
 
@@ -144,7 +150,7 @@ function cursorEl(slot) {
   return cursors[slot] = { el, x: 0.5, y: 0.5, hover: null, t: 0 };
 }
 function moveCursor(slot, x, y) {
-  if (state.screen === 'race') return;
+  if (state.screen === 'race' || state.screen === 'duel') return;
   const c = cursorEl(slot);
   c.x = Math.max(0, Math.min(1, +x || 0)); c.y = Math.max(0, Math.min(1, +y || 0));
   const px = c.x * innerWidth, py = c.y * innerHeight;
@@ -218,11 +224,12 @@ function openGame(id) {
   state.game = id;
   state.players.forEach(p => { if (p) { p.ready = p.kind !== 'phone'; } });
   setScreen('lobby');
-  renderSlots(); renderSettings();
+  if (id === 'sabre') sabre.renderLobby();
+  else { renderSlots(); renderSettings(); }
 }
 function goBack() {
   if (state.screen === 'lobby') { state.game = null; setScreen('hub'); }
-  else if (state.screen === 'results' || state.screen === 'podium') backToLobby();
+  else if (state.screen === 'results' || state.screen === 'podium') { if (state.game === 'sabre') sabre.backToLobby(); else backToLobby(); }
 }
 $('#btnBackHub').onclick = goBack;
 
@@ -316,15 +323,14 @@ function renderSlots() {
 const keys = new Set();
 window.addEventListener('keydown', e => {
   keys.add(e.code);
-  if ((e.code === 'Escape' || e.code === 'KeyP') && state.race) { setPause(!state.race.paused); e.preventDefault(); }
+  if ((e.code === 'Escape' || e.code === 'KeyP') && (state.race || state.screen === 'duel')) { setPause(!paused); e.preventDefault(); }
   if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault();
   // Le clavier peut aussi valider les menus
-  if (e.code === 'Enter' && !state.race) {
+  if (e.code === 'Enter' && !state.race && state.screen !== 'duel') {
     if (state.screen === 'hub') openGame('carrace');
-    else if (state.screen === 'lobby') startFromLobby();
     else nextAction();
   }
-  if (e.code === 'Backspace' && !state.race) goBack();
+  if (e.code === 'Backspace' && !state.race && state.screen !== 'duel') goBack();
 });
 window.addEventListener('keyup', e => keys.delete(e.code));
 window.addEventListener('blur', () => keys.clear());
@@ -385,6 +391,7 @@ function getInput(slot) {
 $('#btnStart').onclick = () => { initAudio(); startFromLobby(); };
 
 function startFromLobby() {
+  if (state.game === 'sabre') return sabre.start();
   const humans = state.players.filter(p => p && p.connected);
   if (!humans.length) return;
   state.players.forEach(p => { if (p) p.waiting = false; });
@@ -484,6 +491,7 @@ function renderResults(results, last) {
 
 function nextAction() {
   initAudio();
+  if (state.game === 'sabre') return sabre.next();
   if (state.screen === 'results') {
     if (state.gp) { if (state.gp.idx < state.gp.tracks.length - 1) { state.gp.idx++; startRace(state.gp.tracks[state.gp.idx]); } else showPodium(); }
     else startRace(state.settings.track);
@@ -519,14 +527,17 @@ function showPodium() {
   sfx.finish(); confetti();
 }
 
+let paused = false;
 function setPause(v) {
-  if (!state.race) return;
-  state.race.paused = v;
+  if (!state.race && state.screen !== 'duel') return;
+  paused = v;
+  if (state.race) state.race.paused = v;
+  sabre.setPause(v);
   $('#pause').classList.toggle('on', v);
   host.broadcast({ t: 'paused', v });
 }
 $('#btnResume').onclick = () => setPause(false);
-$('#btnQuit').onclick = backToLobby;
+$('#btnQuit').onclick = () => { setPause(false); if (state.game === 'sabre') sabre.backToLobby(); else backToLobby(); };
 
 // =====================================================================
 // Divers
@@ -574,7 +585,8 @@ setInterval(() => {
 }, 100);
 let startWas = false;
 
+const sabre = createSabre({ state, $, esc, toast, host, sfx, setScreen, phoneOf, broadcastScreen, goBack, stopMusic, playMusic, requestWakeLock });
 renderPbar(); renderSlots();
 document.body.dataset.screen = 'hub';
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
-window.speedly = { state, startFromLobby, nextAction, backToLobby, openGame, moveCursor, clickCursor, goBack, showCalTarget };
+window.speedly = { get sabre() { return sabre; }, state, startFromLobby, nextAction, backToLobby, openGame, moveCursor, clickCursor, goBack, showCalTarget };

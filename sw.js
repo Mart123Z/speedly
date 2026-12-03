@@ -1,10 +1,10 @@
 // Speedly — service worker : l'appli s'ouvre même avec un réseau capricieux.
-const CACHE = 'speedly-v1.0.0';
+const CACHE = 'speedly-v2.0.0';
 const FILES = [
   './', 'index.html', 'ecran.html', 'manette.html', 'manifest.webmanifest',
   'css/common.css', 'css/ecran.css', 'css/manette.css',
   'js/data.js', 'js/profile.js', 'js/net.js', 'js/audio.js', 'js/ecran.js', 'js/manette.js',
-  'js/game/track.js', 'js/game/models.js', 'js/game/race.js',
+  'js/games/index.js', 'js/games/carrace/track.js', 'js/games/carrace/models.js', 'js/games/carrace/race.js',
   'vendor/three.module.min.js', 'vendor/peerjs.min.js', 'vendor/qrcode.js',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png', 'icons/apple-touch-icon.png',
 ];

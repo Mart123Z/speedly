@@ -1,5 +1,5 @@
 // Speedly — modèles 3D low-poly générés par code (véhicules, pilotes, objets).
-import * as THREE from '../../vendor/three.module.min.js';
+import * as THREE from '../../../vendor/three.module.min.js';
 
 const texCache = new Map();
 

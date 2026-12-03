@@ -1,10 +1,10 @@
 // Speedly — moteur de course : physique arcade, IA, objets, écran partagé, HUD, minimap.
-import * as THREE from '../../vendor/three.module.min.js';
+import * as THREE from '../../../vendor/three.module.min.js';
 import { computeTrackData, buildTrackScene } from './track.js';
 import { buildVehicle, labelSprite, emojiSprite, itemBoxMesh, coinMesh, snowballMesh, glowSprite } from './models.js';
-import { getChar, getVehicle, combinedStats, rollItem, ITEMS, DIFFICULTIES, SLOT_COLORS, placeLabel } from '../data.js';
-import { sfx, setEngines, updateEngine, stopEngines } from '../audio.js';
-import { formatTime } from '../profile.js';
+import { getChar, getVehicle, combinedStats, rollItem, ITEMS, DIFFICULTIES, SLOT_COLORS, placeLabel } from '../../data.js';
+import { sfx, setEngines, updateEngine, stopEngines } from '../../audio.js';
+import { formatTime } from '../../profile.js';
 
 const KART_R = 1.1;
 const SPARK_COLORS = [null, '#48b6ff', '#ff9d1a', '#d65cff'];

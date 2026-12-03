@@ -14,18 +14,26 @@
   <link rel="stylesheet" href="css/ecran.css">
 </head>
 <body class="screen">
-  <!-- SALON -->
-  <section id="lobby" class="view active">
-    <header class="lobby-head">
-      <a href="./" class="logo">SPEEDLY<span>🏁</span></a>
-      <div class="toolbar">
-        <button id="btnKeyboard" class="chip" title="Ajouter un joueur au clavier">⌨️ Joueur clavier</button>
-        <button id="btnSound" class="chip">🔊 Son</button>
-        <button id="btnFullscreen" class="chip">⛶ Plein écran</button>
-      </div>
-    </header>
+  <!-- Barre du haut (toujours visible hors course) -->
+  <header id="topbar" class="topbar">
+    <div class="logo">SPEEDLY<span>🏁</span></div>
+    <div id="pbar" class="pbar"></div>
+    <div class="top-right">
+      <div class="code-chip">Code <b id="codeSmall">····</b></div>
+      <button id="btnKeyboard" class="chip" title="Ajouter un joueur au clavier">⌨️ Joueur clavier</button>
+      <button id="btnSound" class="chip">🔊</button>
+      <button id="btnFullscreen" class="chip">⛶</button>
+    </div>
+  </header>
 
-    <div class="lobby-grid">
+  <!-- MENU DES JEUX -->
+  <section id="hub" class="view active">
+    <div class="hub-grid">
+      <div class="hub-main">
+        <h1 class="hub-title">Choisis un jeu</h1>
+        <div id="games" class="games"></div>
+        <p class="hub-hint">🎯 Vise l'écran avec ton téléphone (ou glisse sur le pavé) et appuie sur <b class="key-a">A</b></p>
+      </div>
       <div class="join-card">
         <h2>Scanne pour jouer</h2>
         <div id="qr" class="qr"><div class="spinner"></div></div>
@@ -34,12 +42,17 @@
         <div id="joinUrl" class="join-url"></div>
         <div id="netStatus" class="net-status">Connexion au serveur…</div>
       </div>
+    </div>
+  </section>
 
+  <!-- CAR RACE : SALON -->
+  <section id="crLobby" class="view">
+    <div class="lobby-grid">
       <div class="players-col">
+        <div class="lobby-title"><button id="btnBackHub" class="chip big">‹ Jeux</button><h1>🏎️ Car Race</h1></div>
         <div id="slots" class="slots"></div>
-        <p class="hint">Ton téléphone devient la manette 🎮 · jusqu'à 4 joueurs · le <b>J1</b> peut aussi tout régler depuis sa manette.</p>
+        <div class="lobby-foot"><p class="hint">Choisis ton pilote et ton véhicule sur ton téléphone, puis appuie sur <b>Prêt</b>.</p><button id="btnStart" class="big-btn" disabled>Lancer la course ▶</button></div>
       </div>
-
       <div class="settings-card">
         <h3>Mode</h3>
         <div class="seg" data-key="mode">
@@ -60,12 +73,11 @@
           <button data-v="kart">🏎️ Karts</button>
           <button data-v="moto">🏍️ Motos</button>
         </div>
-        <h3>Adversaires ordinateur</h3>
+        <h3>Ordinateurs</h3>
         <div class="seg" data-key="cpu">
           <button data-v="true">🤖 Oui</button>
           <button data-v="false">Non</button>
         </div>
-        <button id="btnStart" class="big-btn" disabled>Lancer la course ▶</button>
       </div>
     </div>
   </section>
@@ -81,7 +93,7 @@
       <div id="resTable" class="res-table"></div>
       <div class="res-actions">
         <button id="btnNext" class="big-btn">Continuer ▶</button>
-        <button id="btnLobby" class="chip">Retour au salon</button>
+        <button id="btnLobby" class="chip big">Retour au salon</button>
       </div>
     </div>
   </section>
@@ -100,10 +112,11 @@
     <div class="overlay-card">
       <h2>⏸ Pause</h2>
       <button id="btnResume" class="big-btn">Reprendre</button>
-      <button id="btnQuit" class="chip">Quitter la course</button>
+      <button id="btnQuit" class="chip big">Quitter la course</button>
     </div>
   </div>
 
+  <div id="cursors" class="cursors"></div>
   <div id="toast" class="toast"></div>
 
   <script src="vendor/peerjs.min.js"></script>

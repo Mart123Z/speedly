@@ -30,7 +30,7 @@ export function newProfile(name, charId) {
     v: 1, id: uid(), name: name.slice(0, 14), createdAt: Date.now(),
     char: charId, veh: 'kart', level: 1, xp: 0, coins: 0,
     unlocked: [], badges: [],
-    settings: { steer: 'touch', autoGas: false, vibrate: true, sensitivity: 1 },
+    settings: { steer: 'tilt', autoGas: false, vibrate: true, sensitivity: 1, gyroPointer: true },
     stats: { races: 0, wins: 0, podiums: 0, gpWins: 0, gps: 0, coinsTotal: 0, driftBoosts: 0, hits: 0, distance: 0, timePlayed: 0 },
     charUse: {}, bestTimes: {}, history: [],
   };

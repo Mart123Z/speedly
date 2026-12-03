@@ -1,15 +1,25 @@
 # Speedly 🏁
 
-Jeu de course multijoueur dans le navigateur, façon « soirée kart entre amis » :
-un **grand écran** (PC, tablette, TV) affiche la course en écran partagé, et chaque joueur
-utilise **son téléphone comme manette** en scannant un QR code. Jusqu'à **4 joueurs**.
+**Plateforme de jeux multijoueurs** dans le navigateur : un **grand écran** (PC, tablette, TV) sert
+uniquement d'affichage, et chaque joueur utilise **son téléphone comme manette** en scannant un QR code.
+Jusqu'à **4 joueurs**. Premier jeu disponible : **Car Race** 🏎️.
 
 ## Jouer
 
 1. Ouvre le site sur l'ordinateur / la tablette → **Grand écran**.
 2. Chaque joueur scanne le QR code (ou ouvre le site → **Manette** et tape le code à 4 lettres).
-3. Au premier lancement, le téléphone crée un **compte pilote** (pseudo + personnage).
-4. Choisis ton pilote et ton véhicule, appuie sur **Prêt**, puis le J1 (ou l'écran) lance la course.
+3. Au premier lancement, le téléphone crée un **compte** (pseudo + personnage).
+4. Sur le menu des jeux, **vise l'écran avec ton téléphone** (comme une Wiimote) ou glisse sur le pavé
+   tactile, puis appuie sur **A** pour choisir. **B** = retour, 🎯 = recentrer le pointeur.
+
+### Téléphone toujours en portrait
+Sur iPhone, active le **verrouillage de la rotation** : l'interface reste en portrait, et quand un jeu
+se joue à l'horizontale (Car Race), la manette **pivote toute seule**. L'inclinaison (volant) est calculée
+par rapport à la position de départ, donc elle marche quel que soit le sens dans lequel on tient le téléphone
+(bouton 🎯 Recentrer pendant la course).
+
+## Ajouter un jeu
+Le catalogue est dans `js/games/index.js`, chaque jeu a son dossier dans `js/games/<id>/`.
 
 ### Écran partagé
 | Joueurs | Disposition |
@@ -37,7 +47,7 @@ Direction au choix : glisser, boutons ◀ ▶, ou inclinaison du téléphone. Ac
 (pratique pour les enfants), vibrations (Android).
 
 ### Aussi au clavier / à la manette
-Sur l'écran, « ⌨️ Joueur clavier » ajoute un joueur local (Flèches + K/L, ou ZQSD/WASD + Maj/E).
+Sur l'écran, « ⌨️ Joueur clavier » ajoute un joueur local (Flèches + K/L, ou ZQSD/WASD + Maj/E). Entrée = valider, Retour arrière = revenir.
 Les manettes USB/Bluetooth (Gamepad) sont détectées automatiquement. `Échap` = pause.
 
 ## Installer comme appli (PWA)
@@ -53,4 +63,4 @@ Settings → Pages → *Deploy from a branch* → `main` / `(root)`. Le site ser
 - Connexion téléphone ↔ écran en **WebRTC pair-à-pair** via [PeerJS](https://peerjs.com) : le serveur public gratuit de PeerJS
   sert uniquement à la mise en relation. Il faut donc une connexion Internet ; sur certains réseaux très
   filtrés (Wi-Fi d'entreprise, 4G de certains opérateurs) la connexion directe peut échouer.
-- `js/game/` : circuits, modèles, physique, IA. `js/ecran.js` : grand écran. `js/manette.js` : manette + compte.
+- `js/games/carrace/` : circuits, modèles, physique, IA. `js/ecran.js` : grand écran (plateforme + Car Race). `js/manette.js` : télécommande, manette + compte.

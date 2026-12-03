@@ -1,5 +1,5 @@
 // Speedly — construction des circuits (géométrie + données de course).
-import * as THREE from '../../vendor/three.module.min.js';
+import * as THREE from '../../../vendor/three.module.min.js';
 
 const N_SAMPLES = 700;
 

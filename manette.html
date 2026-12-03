@@ -21,7 +21,7 @@
   <section id="vSetup" class="view">
     <div class="wrap">
       <div class="logo big">SPEEDLY<span>🏁</span></div>
-      <h2>Crée ton pilote</h2>
+      <h2>Crée ton profil</h2>
       <label class="field"><span>Ton pseudo</span><input id="setupName" maxlength="14" autocomplete="nickname" placeholder="ex. Flash"></label>
       <div class="field"><span>Ton personnage</span></div>
       <div id="setupChars" class="grid chars"></div>
@@ -36,7 +36,7 @@
       <div class="profile-head" id="homeHead"></div>
       <div class="card join">
         <h3>Rejoindre une partie</h3>
-        <p class="muted">Scanne le QR code de l'écran, ou entre son code :</p>
+        <p class="muted">Scanne le QR code du grand écran, ou entre son code :</p>
         <div class="code-row">
           <input id="joinCode" maxlength="4" autocapitalize="characters" autocomplete="off" placeholder="ABCD">
           <button id="joinBtn" class="big-btn small">Rejoindre</button>
@@ -47,6 +47,7 @@
         <button class="tile" data-go="vGarage">🔧<span>Garage</span></button>
         <a class="tile" href="ecran.html">📺<span>Grand écran</span></a>
       </div>
+      <div class="card tip">🔒 <b>Astuce iPhone :</b> active le <b>verrouillage de la rotation</b> (Centre de contrôle). Speedly tourne la manette tout seul quand un jeu se joue à l'horizontale.</div>
       <div id="installHint" class="card hint-install"></div>
     </div>
   </section>
@@ -54,22 +55,23 @@
   <!-- PROFIL -->
   <section id="vProfile" class="view">
     <div class="wrap">
-      <div class="topbar"><button class="back" data-go="vHome">‹ Retour</button><h2>Mon profil</h2></div>
+      <div class="topbar"><button class="back" data-back>‹ Retour</button><h2>Mon profil</h2></div>
       <div class="profile-head" id="profHead"></div>
       <div id="profStats" class="stats-grid"></div>
       <h3>Badges</h3>
       <div id="profBadges" class="badges"></div>
-      <h3>Meilleurs temps</h3>
+      <h3>Car Race · meilleurs temps</h3>
       <div id="profTimes" class="list"></div>
-      <h3>Dernières courses</h3>
+      <h3>Dernières parties</h3>
       <div id="profHistory" class="list"></div>
-      <h3>Réglages de la manette</h3>
+      <h3>Réglages</h3>
       <div class="card settings">
-        <div class="set-row"><span>Direction</span>
+        <div class="set-row"><span>Direction (Car Race)</span>
           <div class="seg small" data-set="steer">
-            <button data-v="touch">👆 Glisser</button><button data-v="buttons">◀ ▶ Boutons</button><button data-v="tilt">📱 Inclinaison</button>
+            <button data-v="tilt">📱 Inclinaison</button><button data-v="touch">👆 Glisser</button><button data-v="buttons">◀ ▶</button>
           </div></div>
         <div class="set-row"><span>Accélération automatique</span><div class="seg small" data-set="autoGas"><button data-v="false">Non</button><button data-v="true">Oui</button></div></div>
+        <div class="set-row"><span>Viser l'écran avec le téléphone</span><div class="seg small" data-set="gyroPointer"><button data-v="true">Oui</button><button data-v="false">Pavé tactile seul</button></div></div>
         <div class="set-row"><span>Vibrations</span><div class="seg small" data-set="vibrate"><button data-v="true">Oui</button><button data-v="false">Non</button></div></div>
         <div class="set-row"><span>Sensibilité</span><input type="range" id="sens" min="0.5" max="2" step="0.1"></div>
       </div>
@@ -87,7 +89,7 @@
   <!-- GARAGE -->
   <section id="vGarage" class="view">
     <div class="wrap">
-      <div class="topbar"><button class="back" data-go="vHome">‹ Retour</button><h2>Garage</h2><span id="garageCoins" class="coins"></span></div>
+      <div class="topbar"><button class="back" data-back>‹ Retour</button><h2>Garage</h2><span id="garageCoins" class="coins"></span></div>
       <p class="muted">Monte de niveau pour débloquer de nouveaux pilotes et véhicules… ou dépense tes pièces 🪙 !</p>
       <h3>Pilotes</h3>
       <div id="garageChars" class="grid chars"></div>
@@ -96,45 +98,47 @@
     </div>
   </section>
 
-  <!-- SALON (connecté) -->
+  <!-- TÉLÉCOMMANDE (menu des jeux, podium…) -->
+  <section id="vRemote" class="view">
+    <div class="wrap remote-wrap">
+      <div class="conn-bar"><span class="dot"></span><span class="conn-txt"></span><button class="mini-btn" data-go="vProfile">📊</button><button class="mini-btn" data-leave>✕</button></div>
+      <h2 id="remoteTitle">Choisis un jeu sur l'écran</h2>
+      <p id="remoteSub" class="muted">Vise l'écran avec ton téléphone, puis appuie sur A.</p>
+      <div class="remote" data-remote="full"></div>
+    </div>
+  </section>
+
+  <!-- CAR RACE : SALON -->
   <section id="vLobby" class="view">
     <div class="wrap">
-      <div class="conn-bar" id="connBar"></div>
+      <div class="conn-bar"><span class="dot"></span><span class="conn-txt"></span><button class="mini-btn" data-go="vGarage">🔧</button><button class="mini-btn" data-leave>✕</button></div>
+      <div class="remote" data-remote="compact"></div>
       <div id="lobbyPreview" class="preview"></div>
       <h3>Pilote</h3>
       <div id="lobbyChars" class="hscroll"></div>
       <h3>Véhicule</h3>
       <div id="lobbyVehs" class="hscroll"></div>
       <div id="lobbyStats" class="statbars"></div>
-      <div id="leaderBox" class="card leader">
-        <h3>👑 Tu es le J1 : règle la partie</h3>
-        <div class="set-row"><span>Mode</span><div class="seg small" data-lset="mode"><button data-v="course">Course</button><button data-v="gp">Grand Prix</button></div></div>
-        <div class="set-row"><span>Circuit</span><div class="seg small wrapbtn" data-lset="track" id="leaderTracks"></div></div>
-        <div class="set-row"><span>Difficulté</span><div class="seg small" data-lset="difficulty"><button data-v="facile">Facile</button><button data-v="normal">Normal</button><button data-v="expert">Expert</button></div></div>
-        <div class="set-row"><span>Véhicules</span><div class="seg small" data-lset="vehicles"><button data-v="mixte">Mélangés</button><button data-v="kart">Karts</button><button data-v="moto">Motos</button></div></div>
-        <div class="set-row"><span>Ordinateurs</span><div class="seg small" data-lset="cpu"><button data-v="true">Oui</button><button data-v="false">Non</button></div></div>
-        <button id="leaderStart" class="big-btn">Lancer la course ▶</button>
-      </div>
       <div id="lobbyPlayers" class="mini-players"></div>
-      <div class="lobby-foot">
-        <button id="readyBtn" class="big-btn">Je suis prêt !</button>
-        <button id="leaveBtn" class="link">Quitter la partie</button>
-      </div>
+      <div class="lobby-foot"><button id="readyBtn" class="big-btn">Je suis prêt !</button></div>
     </div>
   </section>
 
-  <!-- MANETTE DE JEU -->
+  <!-- MANETTE DE COURSE (tournée automatiquement à l'horizontale) -->
   <section id="vPad" class="view">
     <div class="pad">
       <div class="pad-top">
         <div id="padPlace" class="pad-place">–</div>
         <div id="padLap" class="pad-lap">Tour –/–</div>
         <div id="padCoins" class="pad-coins">🪙 0</div>
-        <button id="padPause" class="pad-pause">⏸</button>
+        <button id="padSteerMode" class="pad-mini">📱 Inclinaison</button>
+        <button id="padRecenter" class="pad-mini">🎯 Recentrer</button>
+        <button id="padPause" class="pad-mini">⏸</button>
       </div>
       <div class="pad-left" id="steerZone">
         <div class="steer-track"><div class="steer-knob" id="steerKnob"></div></div>
         <div class="steer-btns"><button id="btnL" class="pbtn">◀</button><button id="btnR" class="pbtn">▶</button></div>
+        <button id="btnDriftL" class="pbtn drift tilt-drift">DÉRAPE<small>maintenir</small></button>
         <div class="tilt-ind" id="tiltInd"><div></div></div>
         <div class="zone-label" id="steerLabel">Glisse pour tourner</div>
       </div>
@@ -145,6 +149,9 @@
         <button id="btnGas" class="pbtn gas">GAZ</button>
       </div>
       <div id="padMsg" class="pad-msg"></div>
+      <div id="padPauseBox" class="pad-pausebox">
+        <div class="overlay-card"><h2>⏸ Pause</h2><button id="padResume" class="big-btn">Reprendre</button><button id="padQuit" class="chip">Quitter la course</button></div>
+      </div>
     </div>
   </section>
 
@@ -158,8 +165,7 @@
         <div class="xpbar"><div id="resBar"></div></div>
       </div>
       <div id="resNews"></div>
-      <button id="resNext" class="big-btn">Continuer ▶</button>
-      <p id="resWait" class="muted">L'écran affiche les résultats…</p>
+      <div class="remote" data-remote="compact"></div>
     </div>
   </section>
 
@@ -167,14 +173,13 @@
   <section id="vWait" class="view">
     <div class="wrap center">
       <div class="res-big">⏳</div>
-      <h2>Course en cours</h2>
-      <p class="muted">Tu rejoindras la prochaine course automatiquement.</p>
-      <button class="link" id="waitLeave">Quitter</button>
+      <h2>Partie en cours</h2>
+      <p class="muted">Tu rejoindras la prochaine automatiquement.</p>
+      <button class="link" data-leave>Quitter</button>
     </div>
   </section>
 
   <div id="connOverlay" class="overlay"><div class="overlay-card"><div class="spinner"></div><p id="connText">Connexion…</p><button class="chip" id="connCancel">Annuler</button></div></div>
-  <div id="rotateHint" class="rotate-hint">🔄 Tourne ton téléphone à l'horizontale</div>
   <div id="toast" class="toast"></div>
 
   <script src="vendor/peerjs.min.js"></script>

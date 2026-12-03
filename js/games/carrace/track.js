@@ -147,6 +147,14 @@ export function buildTrackScene(track, scene) {
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(size, size), new THREE.MeshLambertMaterial({ map: groundTex }));
   ground.rotation.x = -Math.PI / 2; ground.position.set(cx, -0.05, cz);
   group.add(ground);
+  if (T.sea) {
+    // la plage : du sable autour de la piste, la mer au-delà
+    const ext = Math.max(b.maxX - b.minX, b.maxZ - b.minZ);
+    ground.geometry.dispose(); ground.geometry = new THREE.CircleGeometry(ext * 0.5 + 90, 48);
+    groundTex.repeat.set(ext / 10, ext / 10);
+    const sea = new THREE.Mesh(new THREE.PlaneGeometry(size * 2, size * 2), new THREE.MeshLambertMaterial({ color: T.sea, emissive: T.sea, emissiveIntensity: 0.25 }));
+    sea.rotation.x = -Math.PI / 2; sea.position.set(cx, -0.3, cz); group.add(sea);
+  }
 
   // Bas-côté
   const edgeMat = new THREE.MeshLambertMaterial({ color: T.edge });
@@ -277,6 +285,38 @@ function addScenery(track, group, T) {
     inst(new THREE.ConeGeometry(1.6, 3, 7), new THREE.MeshLambertMaterial({ color: '#ffffff', flatShading: true }), spots, 7.4);
     const mts = []; for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; mts.push([b0(track).cx + Math.cos(a) * (b0(track).r + 40), b0(track).cz + Math.sin(a) * (b0(track).r + 40), 9 + r() * 6, r() * 3]); }
     inst(new THREE.ConeGeometry(9, 14, 6), new THREE.MeshLambertMaterial({ color: '#9fb4cc', flatShading: true }), mts, 7);
+  } else if (T.deco === 'volcano') {
+    const rocks = spots.filter((_, i) => i % 3 !== 0), pools = spots.filter((_, i) => i % 3 === 0);
+    inst(new THREE.DodecahedronGeometry(2.2, 0), new THREE.MeshLambertMaterial({ color: '#3a2a26', flatShading: true }), rocks, 0.8, 0.8);
+    inst(new THREE.CircleGeometry(3, 12).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#ff6a1a' }), pools.map(([x, z, sc, rr]) => [x, z, sc, rr]), 0.03);
+    inst(new THREE.CircleGeometry(1.8, 12).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#ffd04d' }), pools.map(([x, z, sc, rr]) => [x, z, sc, rr]), 0.05);
+    const c = b0(track), vol = [];
+    for (let i = 0; i < 5; i++) { const a = i / 5 * Math.PI * 2 + 0.4; vol.push([c.cx + Math.cos(a) * (c.r + 30), c.cz + Math.sin(a) * (c.r + 30), 1 + (i % 2) * 0.4, 0]); }
+    inst(new THREE.ConeGeometry(70, 110, 9, 1, true), new THREE.MeshLambertMaterial({ color: '#2a1a18', flatShading: true }), vol, 55);
+    inst(new THREE.CylinderGeometry(14, 14, 3, 12), new THREE.MeshBasicMaterial({ color: '#ff5a1a' }), vol, 104);
+    const glow = []; vol.forEach(([x, z, sc]) => { const g = glowSpriteT('#ff7a1a', 60 * sc); g.position.set(x, 110 * sc, z); group.add(g); });
+  } else if (T.deco === 'palm') {
+    inst(new THREE.CylinderGeometry(0.35, 0.55, 7, 6), new THREE.MeshLambertMaterial({ color: '#9a6b3a' }), spots, 3.5);
+    const leafG = new THREE.ConeGeometry(4.2, 1.6, 7); 
+    inst(leafG, new THREE.MeshLambertMaterial({ color: '#2fae4a', flatShading: true }), spots, 7.3);
+    inst(new THREE.SphereGeometry(0.45, 6, 4), new THREE.MeshLambertMaterial({ color: '#6b4422' }), spots.map(([x, z, sc, rr]) => [x + 0.5 * sc, z, sc, rr]), 6.6);
+    const umbrellas = spots.slice(0, 40).map(([x, z, sc, rr]) => [x + 5, z + 3, 1, rr]);
+    inst(new THREE.ConeGeometry(2.2, 1, 8), new THREE.MeshLambertMaterial({ color: '#ff5a7a' }), umbrellas, 2.6);
+    inst(new THREE.CylinderGeometry(0.08, 0.08, 2.6, 4), new THREE.MeshLambertMaterial({ color: '#ffffff' }), umbrellas, 1.3);
+  } else if (T.deco === 'space') {
+    const cry = spots.filter((_, i) => i % 2 === 0), cry2 = spots.filter((_, i) => i % 2 === 1);
+    inst(new THREE.OctahedronGeometry(1.8, 0), new THREE.MeshLambertMaterial({ color: '#28f0ff', emissive: '#28f0ff', emissiveIntensity: 0.7, flatShading: true }), cry, 2, 2.2);
+    inst(new THREE.OctahedronGeometry(1.4, 0), new THREE.MeshLambertMaterial({ color: '#d65cff', emissive: '#d65cff', emissiveIntensity: 0.7, flatShading: true }), cry2, 1.6, 2.6);
+    // étoiles + planète
+    const sp = []; const rs = mulberry(5);
+    for (let i = 0; i < 1500; i++) { const th = rs() * Math.PI * 2, ph = rs() * Math.PI * 0.5; const R = 700; sp.push(Math.cos(th) * Math.cos(ph) * R, Math.sin(ph) * R + 20, Math.sin(th) * Math.cos(ph) * R); }
+    const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.Float32BufferAttribute(sp, 3));
+    const stars = new THREE.Points(sg, new THREE.PointsMaterial({ color: '#ffffff', size: 2, sizeAttenuation: false, fog: false }));
+    const c = b0(track); stars.position.set(c.cx, 0, c.cz); group.add(stars);
+    const planet = new THREE.Mesh(new THREE.SphereGeometry(120, 32, 16), new THREE.MeshBasicMaterial({ color: '#ff8a5a', fog: false }));
+    planet.position.set(c.cx + 450, 260, c.cz - 380); group.add(planet);
+    const ring = new THREE.Mesh(new THREE.RingGeometry(150, 210, 48), new THREE.MeshBasicMaterial({ color: '#ffd0a0', side: THREE.DoubleSide, transparent: true, opacity: 0.6, fog: false }));
+    ring.position.copy(planet.position); ring.rotation.x = 1.2; group.add(ring);
   } else if (T.deco === 'building') {
     const winTex = canvasTex(64, 128, (g, w, h) => {
       g.fillStyle = '#120d2a'; g.fillRect(0, 0, w, h);
@@ -293,5 +333,12 @@ function addScenery(track, group, T) {
     inst(new THREE.CylinderGeometry(0.15, 0.15, 6, 5), new THREE.MeshBasicMaterial({ color: '#28f0ff' }), lamps, 3);
     inst(new THREE.SphereGeometry(0.5, 8, 6), new THREE.MeshBasicMaterial({ color: '#ff2bd6' }), lamps, 6.2);
   }
+}
+function glowSpriteT(color, scale) {
+  const c = document.createElement('canvas'); c.width = c.height = 64;
+  const g = c.getContext('2d'); const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), color, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
+  s.scale.set(scale, scale, 1); return s;
 }
 function b0(track) { const b = track.bounds; return { cx: (b.minX + b.maxX) / 2, cz: (b.minZ + b.maxZ) / 2, r: Math.hypot(b.maxX - b.minX, b.maxZ - b.minZ) / 2 + 140 }; }

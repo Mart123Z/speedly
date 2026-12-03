@@ -17,6 +17,7 @@ export const BADGES = [
   { id: 'coins_1000', emoji: '💰', name: 'Fortune', desc: 'Ramasse 1000 pièces au total', test: p => p.stats.coinsTotal >= 1000 },
   { id: 'drift_50', emoji: '🔥', name: 'Roi du dérapage', desc: '50 mini-turbos', test: p => p.stats.driftBoosts >= 50 },
   { id: 'hits_25', emoji: '🎯', name: 'Tireur d\'élite', desc: 'Touche 25 adversaires', test: p => p.stats.hits >= 25 },
+  { id: 'jumps_25', emoji: '🦘', name: 'Cascadeur', desc: '25 sauts sur les tremplins', test: p => (p.stats.jumps || 0) >= 25 },
   { id: 'all_tracks', emoji: '🗺️', name: 'Globe-trotteur', desc: 'Termine tous les circuits', test: p => TRACKS.every(t => p.bestTimes[t.id]) },
   { id: 'level_10', emoji: '⭐', name: 'Niveau 10', desc: 'Atteins le niveau 10', test: p => p.level >= 10 },
   { id: 'duel_win', emoji: '⚔️', name: 'Première lame', desc: 'Gagne un duel au sabre', test: p => p.stats.duelWins >= 1 },
@@ -90,6 +91,7 @@ export function applyRaceResult(p, r) {
   p.stats.driftBoosts += r.driftBoosts || 0;
   p.stats.hits += r.hits || 0;
   p.stats.distance += r.distance || 0;
+  p.stats.jumps = (p.stats.jumps || 0) + (r.jumps || 0);
   p.stats.timePlayed += r.time || 0;
   p.coins += (r.coins || 0) + Math.max(0, n - r.place + 1) * 3;
   p.charUse[r.char] = (p.charUse[r.char] || 0) + 1;

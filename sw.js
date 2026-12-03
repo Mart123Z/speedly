@@ -1,5 +1,5 @@
 // Speedly — service worker : l'appli s'ouvre même avec un réseau capricieux.
-const CACHE = 'speedly-v3.0.0';
+const CACHE = 'speedly-v3.1.0';
 const FILES = [
   './', 'index.html', 'ecran.html', 'manette.html', 'manifest.webmanifest',
   'css/common.css', 'css/ecran.css', 'css/manette.css',

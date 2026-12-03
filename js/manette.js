@@ -325,7 +325,7 @@ function renderProfile() {
   $('#profHead').innerHTML = headHtml(p);
   const fav = Object.entries(p.charUse).sort((a, b) => b[1] - a[1])[0];
   const cells = [
-    ['🏁', s.races, 'courses'], ['🏆', s.wins, 'victoires'], ['🥇', s.podiums, 'podiums'], ['🏅', s.gpWins, 'GP gagnés'],
+    ['🏁', s.races, 'courses'], ['🏆', s.wins, 'victoires'], ['🥇', s.podiums, 'podiums'], ['🏅', s.gpWins, 'GP gagnés'], ['🦘', s.jumps || 0, 'sauts'],
     ['🪙', s.coinsTotal, 'pièces ramassées'], ['🔥', s.driftBoosts, 'mini-turbos'], ['🎯', s.hits, 'adversaires touchés'],
     ['🛣️', (s.distance / 1000).toFixed(1) + ' km', 'parcourus'], ['⏱️', Math.round(s.timePlayed / 60000) + ' min', 'de jeu'],
     ['❤️', fav ? getChar(fav[0]).emoji : '–', 'perso préféré'], ['📈', s.races ? Math.round(s.wins / s.races * 100) + '%' : '–', 'de victoires'],

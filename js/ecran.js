@@ -23,7 +23,7 @@ const state = {
 };
 
 function loadSettings() {
-  const def = { mode: 'course', track: 'prairie', difficulty: 'normal', vehicles: 'mixte', cpu: true };
+  const def = { mode: 'course', track: 'prairie', difficulty: 'normal', vehicles: 'mixte', cpu: true, events: true };
   try { return { ...def, ...JSON.parse(localStorage.getItem('speedly.settings') || '{}') }; } catch { return def; }
 }
 function saveSettings() { try { localStorage.setItem('speedly.settings', JSON.stringify(state.settings)); } catch {} }
@@ -243,7 +243,7 @@ function renderPbar() {
 // Car Race — salon
 // =====================================================================
 function setSetting(k, v) {
-  if (k === 'cpu') v = v === true || v === 'true';
+  if (k === 'cpu' || k === 'events') v = v === true || v === 'true';
   if (k === 'track' && !TRACKS.some(t => t.id === v)) return;
   if (!(k in state.settings)) return;
   state.settings[k] = v; saveSettings();
@@ -397,7 +397,7 @@ function startFromLobby() {
   state.players.forEach(p => { if (p) p.waiting = false; });
   if (state.settings.mode === 'gp') {
     const start = TRACKS.findIndex(t => t.id === state.settings.track);
-    const order = TRACKS.map((_, i) => TRACKS[(start + i) % TRACKS.length].id);
+    const order = Array.from({ length: 4 }, (_, i) => TRACKS[(start + i) % TRACKS.length].id);
     state.gp = { tracks: order, idx: 0, points: {} };
     startRace(order[0]);
   } else { state.gp = null; startRace(state.settings.track); }
@@ -429,7 +429,7 @@ function startRace(trackId) {
   state.currentTrack = trackId;
   stopMusic();
   setScreen('race');
-  state.race = new Race({ container: $('#race'), trackDef: def, racers: buildRacers(), difficulty: state.settings.difficulty, laps: 3, getInput, onEvent: onRaceEvent });
+  state.race = new Race({ container: $('#race'), trackDef: def, racers: buildRacers(), difficulty: state.settings.difficulty, laps: 3, events: state.settings.events !== false, getInput, onEvent: onRaceEvent });
   setTimeout(() => { if (state.race) playMusic('race'); }, 3900);
   clearInterval(state.statusTimer);
   state.statusTimer = setInterval(sendStatus, 150);
@@ -464,7 +464,7 @@ function onRaceEnd(results) {
   const gpRank = last ? Object.values(gp.points).sort((a, b) => b.pts - a.pts) : null;
   results.filter(r => r.human).forEach(r => {
     const p = phoneOf(r.slot); if (!p) return;
-    const payload = { t: 'result', place: r.place, total: results.length, time: r.time, finished: r.finished, coins: r.coins, driftBoosts: r.driftBoosts, hits: r.hits, distance: r.distance, track: state.currentTrack, char: r.char, veh: r.veh, bestLap: r.bestLap };
+    const payload = { t: 'result', place: r.place, total: results.length, time: r.time, finished: r.finished, coins: r.coins, driftBoosts: r.driftBoosts, hits: r.hits, distance: r.distance, jumps: r.jumps, track: state.currentTrack, char: r.char, veh: r.veh, bestLap: r.bestLap };
     if (gp) payload.gp = { idx: gp.idx, n: gp.tracks.length, pts: r.totalPts };
     if (last) { payload.gpFinal = true; payload.gpPlace = gpRank.findIndex(x => x.pid === r.pid) + 1; }
     host.send(p.conn, payload);

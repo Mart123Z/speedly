@@ -2,7 +2,7 @@
 
 **Plateforme de jeux multijoueurs** dans le navigateur : un **grand écran** (PC, tablette, TV) sert
 uniquement d'affichage, et chaque joueur utilise **son téléphone comme manette** en scannant un QR code.
-Jusqu'à **4 joueurs**. Premier jeu disponible : **Car Race** 🏎️.
+Jusqu'à **4 joueurs**. Jeux disponibles : **Car Race** 🏎️ et **Sabres** ⚔️.
 
 ## Jouer
 
@@ -23,6 +23,14 @@ Sur la télécommande, **🎯 Calibrer la visée et le volant** : on vise 5 cibl
 (appui sur A à chaque fois), puis on montre au téléphone la position « volant droit » et « tourné à droite ».
 Le calibrage apprend tout seul le bon sens et la bonne amplitude, il est enregistré dans le profil.
 
+## ⚔️ Sabres
+Duel au sabre sur un ponton : on pousse l'adversaire à l'eau.
+- **Duel 1 contre 1** entre deux joueurs ; à 3 ou 4, **le gagnant reste** et le perdant passe son tour.
+- **Solo** : défi contre 8 ordinateurs de plus en plus forts, avec 3 vies.
+- Téléphone tenu debout comme une poignée : un **coup** avec le téléphone = une attaque (ou glisser le doigt).
+  **PARER** (maintenir) + lame tenue **en travers** du coup adverse = parade, l'attaquant est déséquilibré.
+- 3 arènes, manches gagnantes réglables. Clavier : flèches = coups, K = parer.
+
 ## Ajouter un jeu
 Le catalogue est dans `js/games/index.js`, chaque jeu a son dossier dans `js/games/<id>/`.
 
@@ -36,7 +44,9 @@ Le catalogue est dans `js/games/index.js`, chaque jeu a son dossier dans `js/gam
 
 ### Contenu
 - **12 pilotes** (léger / moyen / lourd) et **7 véhicules** (karts, motos, buggy, monster…), parties **mélangées** ou réservées aux karts / aux motos.
-- **4 circuits** : Prairie Pétillante, Canyon Doré, Sommet Givré, Néon City.
+- **7 circuits** : Prairie Pétillante, Canyon Doré, Sommet Givré, Néon City, Volcan Ardent, Plage Tropicale, Station Orbitale (gravité réduite).
+- **Tremplins** (appuie sur DÉRAPE en l'air pour une figure = turbo à l'atterrissage), **obstacles** qui traversent la piste (moutons, rochers, crabes, drones…).
+- **Événements aléatoires** : pluie de pièces, festival d'objets, brouillard, vent arrière, apesanteur, turbo pour tous, chutes d'objets à éviter (éruption, éboulement, avalanche…).
 - Modes **Course** et **Grand Prix** (4 courses, points cumulés, podium).
 - Dérapage avec mini-turbos (bleu → orange → violet), départ canon, plaques de boost, pièces.
 - Objets : Turbo, Triple Turbo, Peau de banane, Boule de neige, Fusée chercheuse, Bouclier, Super Nova, Orage, Aimant.

@@ -67,6 +67,7 @@ function handleMsg(id, m) {
     case 'ptr': moveCursor(slot, m.x, m.y); return;
     case 'click': clickCursor(slot); return;
     case 'back': goBack(); return;
+    case 'cal': showCalTarget(slot, m); return;
     case 'sel':
       if (state.screen === 'race') return;
       if (m.char && CHARACTERS.some(c => c.id === m.char)) p.char = m.char;
@@ -176,6 +177,25 @@ function hideCursor(slot) {
   if (c.hover) { c.hover.classList.remove('ptr-hover'); c.hover = null; }
 }
 function hideAllCursors() { cursors.forEach((_, i) => hideCursor(i)); }
+
+// Calibrage de la visée : une cible par joueur
+const calTargets = [];
+function showCalTarget(slot, m) {
+  let el = calTargets[slot];
+  if (m.step < 0) { if (el) el.remove(); calTargets[slot] = null; document.body.classList.toggle('calibrating', calTargets.some(Boolean)); return; }
+  if (!el) {
+    el = calTargets[slot] = document.createElement('div');
+    el.className = 'cal-target'; el.style.setProperty('--slot', SLOT_COLORS[slot]);
+    $('#cursors').appendChild(el);
+    hideCursor(slot);
+  }
+  el.innerHTML = `<div class="ct-ring"></div><div class="ct-num">${m.step + 1}</div><div class="ct-label">J${slot + 1} · vise ici et appuie sur A<br><small>cible ${m.step + 1}/${m.total}</small></div>`;
+  el.style.left = (m.x * 100) + '%'; el.style.top = (m.y * 100) + '%';
+  document.body.classList.add('calibrating');
+  el.classList.toggle('left', m.x > 0.6);
+  el.classList.toggle('up', m.y > 0.6);
+  sfx.click();
+}
 
 // =====================================================================
 // Menu des jeux
@@ -557,4 +577,4 @@ let startWas = false;
 renderPbar(); renderSlots();
 document.body.dataset.screen = 'hub';
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
-window.speedly = { state, startFromLobby, nextAction, backToLobby, openGame, moveCursor, clickCursor, goBack };
+window.speedly = { state, startFromLobby, nextAction, backToLobby, openGame, moveCursor, clickCursor, goBack, showCalTarget };

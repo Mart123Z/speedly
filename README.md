@@ -18,6 +18,11 @@ se joue à l'horizontale (Car Race), la manette **pivote toute seule**. L'inclin
 par rapport à la position de départ, donc elle marche quel que soit le sens dans lequel on tient le téléphone
 (bouton 🎯 Recentrer pendant la course).
 
+### Calibrage
+Sur la télécommande, **🎯 Calibrer la visée et le volant** : on vise 5 cibles affichées sur le grand écran
+(appui sur A à chaque fois), puis on montre au téléphone la position « volant droit » et « tourné à droite ».
+Le calibrage apprend tout seul le bon sens et la bonne amplitude, il est enregistré dans le profil.
+
 ## Ajouter un jeu
 Le catalogue est dans `js/games/index.js`, chaque jeu a son dossier dans `js/games/<id>/`.
 

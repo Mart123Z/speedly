@@ -43,9 +43,9 @@ function toast(msg, ms = 2600) {
 function vibrate(p) { if (profile && profile.settings.vibrate && navigator.vibrate) { try { navigator.vibrate(p); } catch {} } }
 
 // =====================================================================
-// Capteurs (gyroscope / accéléromètre)
+// Capteurs (orientation + accéléromètre)
 // =====================================================================
-const sensors = { ok: false, up: null, accSign: 0, zAvg: 0, lastT: 0, listening: false };
+const sensors = { ok: false, listening: false, gotOrient: false };
 async function enableSensors() {
   // iOS : la permission doit être demandée pendant un appui de l'utilisateur
   if (sensors.ok) return true;
@@ -56,7 +56,11 @@ async function enableSensors() {
       try { await DeviceOrientationEvent.requestPermission(); } catch {}
     }
     if (!('DeviceMotionEvent' in window)) return false;
-    if (!sensors.listening) { window.addEventListener('devicemotion', onMotion); sensors.listening = true; }
+    if (!sensors.listening) {
+      window.addEventListener('devicemotion', onMotion);
+      window.addEventListener('deviceorientation', onOrient);
+      sensors.listening = true;
+    }
     sensors.ok = true;
     return true;
   } catch { return false; }
@@ -64,38 +68,62 @@ async function enableSensors() {
 
 function onMotion(e) {
   const a = e.accelerationIncludingGravity;
-  const now = performance.now();
-  const dt = sensors.lastT ? Math.min(0.1, (now - sensors.lastT) / 1000) : 0;
-  sensors.lastT = now;
   if (!a || a.x == null) return;
-  // Le signe de l'accéléromètre diffère entre iOS et Android : on le déduit
-  // (quand on regarde son téléphone, l'écran est plutôt tourné vers le haut).
-  sensors.zAvg = sensors.zAvg * 0.98 + a.z * 0.02;
-  if (!sensors.accSign && Math.abs(sensors.zAvg) > 2.5) sensors.accSign = Math.sign(sensors.zAvg);
-  const sg = sensors.accSign || 1;
-  const ux = a.x * sg, uy = a.y * sg, uz = a.z * sg;
-  const n = Math.hypot(ux, uy, uz) || 1;
-  sensors.up = { x: ux / n, y: uy / n, z: uz / n };
-
+  sensors.grav = a;
   if (currentView === 'vPad') tiltFromGravity(a);
-  else if (pointerActive() && profile.settings.gyroPointer && e.rotationRate && dt > 0) {
-    const r = e.rotationRate; // deg/s : alpha = autour de z, beta = autour de x, gamma = autour de y
-    const w = { x: r.beta || 0, y: r.gamma || 0, z: r.alpha || 0 };
-    const u = sensors.up;
-    const yaw = w.x * u.x + w.y * u.y + w.z * u.z;   // rotation autour de la verticale = gauche/droite
-    const pitch = w.x;                                // basculer le haut du téléphone = haut/bas
-    const k = profile.settings.sensitivity;
-    if (Math.abs(yaw) > 1.5 || Math.abs(pitch) > 1.5) movePointer(-yaw * dt / 32 * k, -pitch * dt / 22 * k);
-  }
+  if (currentView === 'vCalib') calWheelSample(a);
+}
+
+// Direction visée = bord haut du téléphone. Lacet (gauche/droite) = -alpha, tangage (haut/bas) = beta.
+const aim = { yaw: 0, pitch: 0, ref: null, buf: [] };
+function onOrient(e) {
+  if (e.alpha == null || e.beta == null) return;
+  sensors.gotOrient = true;
+  if (aim.ref === null) aim.ref = -e.alpha;
+  let dy = -e.alpha - aim.ref; while (dy > 180) dy -= 360; while (dy < -180) dy += 360;
+  // léger lissage contre les tremblements
+  if (!aim.init) { aim.yaw = dy; aim.pitch = e.beta; aim.init = true; }
+  aim.yaw = aim.yaw * 0.6 + dy * 0.4;
+  aim.pitch = aim.pitch * 0.6 + e.beta * 0.4;
+  const now = performance.now();
+  aim.buf.push([now, aim.yaw, aim.pitch]);
+  while (aim.buf.length && now - aim.buf[0][0] > 200) aim.buf.shift();
+  if (pointerActive() && profile.settings.gyroPointer) updatePointerFromAim();
+}
+function aimAverage() {
+  if (!aim.buf.length) return { u: aim.yaw, v: aim.pitch };
+  let u = 0, v = 0; for (const [, a, b] of aim.buf) { u += a; v += b; }
+  return { u: u / aim.buf.length, v: v / aim.buf.length };
 }
 
 // =====================================================================
 // Pointeur (télécommande façon Wii)
 // =====================================================================
-const ptr = { x: 0.5, y: 0.5, dirty: false };
+// Correspondance orientation -> écran : x = ax*lacet + bx*tangage + cx (idem y).
+// Les gains viennent du calibrage (enregistré dans le profil) ; sinon valeurs par défaut.
+const DEFAULT_GAINS = { ax: 1 / 34, bx: 0, ay: 0, by: -1 / 22 };
+const ptr = { x: 0.5, y: 0.5, dirty: false, cx: 0.5, cy: 0.5, needCenter: true };
+const gains = () => (profile && profile.settings.calib) || DEFAULT_GAINS;
 function pointerActive() { return connected() && ['vRemote', 'vLobby', 'vResult'].includes(currentView); }
-function movePointer(dx, dy) { ptr.x = clamp(ptr.x + dx, 0, 1); ptr.y = clamp(ptr.y + dy, 0, 1); ptr.dirty = true; }
-function recenter() { ptr.x = 0.5; ptr.y = 0.5; ptr.dirty = true; vibrate(20); }
+function updatePointerFromAim() {
+  const g = gains();
+  if (ptr.needCenter) { centerOn(aim.yaw, aim.pitch); ptr.needCenter = false; }
+  const k = profile.settings.sensitivity;
+  const x = 0.5 + ((g.ax * aim.yaw + g.bx * aim.pitch + ptr.cx) - 0.5) * k;
+  const y = 0.5 + ((g.ay * aim.yaw + g.by * aim.pitch + ptr.cy) - 0.5) * k;
+  ptr.x = clamp(x, 0, 1); ptr.y = clamp(y, 0, 1); ptr.dirty = true;
+}
+function centerOn(u, v) { const g = gains(); ptr.cx = 0.5 - (g.ax * u + g.bx * v); ptr.cy = 0.5 - (g.ay * u + g.by * v); }
+function gyroOn() { return sensors.ok && sensors.gotOrient && profile.settings.gyroPointer; }
+function movePointer(dx, dy) {
+  if (gyroOn()) { ptr.cx += dx; ptr.cy += dy; updatePointerFromAim(); }
+  else { ptr.x = clamp(ptr.x + dx, 0, 1); ptr.y = clamp(ptr.y + dy, 0, 1); ptr.dirty = true; }
+}
+function recenter() {
+  if (gyroOn()) { centerOn(aim.yaw, aim.pitch); updatePointerFromAim(); }
+  else { ptr.x = 0.5; ptr.y = 0.5; ptr.dirty = true; }
+  vibrate(20);
+}
 setInterval(() => { if (ptr.dirty && pointerActive()) { client.send({ t: 'ptr', x: +ptr.x.toFixed(4), y: +ptr.y.toFixed(4) }); ptr.dirty = false; } }, 33);
 function clickA() { if (!connected()) return; client.send({ t: 'ptr', x: ptr.x, y: ptr.y }); client.send({ t: 'click' }); vibrate(25); }
 
@@ -109,7 +137,8 @@ function buildRemote(el) {
       <button class="rb b">B<small>retour</small></button>
       <button class="rb c">🎯<small>centrer</small></button>
     </div>
-    <button class="sensor-btn">📡 Activer la visée avec le téléphone</button>`;
+    <button class="sensor-btn">📡 Activer la visée avec le téléphone</button>
+    <button class="calib-btn">🎯 Calibrer la visée et le volant</button>`;
   const pad = el.querySelector('.touchpad');
   let pid = null, lx = 0, ly = 0, moved = 0, t0 = 0;
   pad.addEventListener('pointerdown', e => { pid = e.pointerId; lx = e.clientX; ly = e.clientY; moved = 0; t0 = performance.now(); pad.setPointerCapture(pid); pad.classList.add('down'); e.preventDefault(); });
@@ -117,8 +146,7 @@ function buildRemote(el) {
     if (e.pointerId !== pid) return;
     const dx = e.clientX - lx, dy = e.clientY - ly; lx = e.clientX; ly = e.clientY;
     moved += Math.abs(dx) + Math.abs(dy);
-    const k = 1.6 * profile.settings.sensitivity;
-    movePointer(dx / pad.clientWidth * k, dy / pad.clientHeight * k * 0.9);
+    movePointer(dx / pad.clientWidth * 1.6, dy / pad.clientHeight * 1.45);
   });
   const up = e => { if (e.pointerId !== pid) return; pid = null; pad.classList.remove('down'); if (moved < 10 && performance.now() - t0 < 350) clickA(); };
   pad.addEventListener('pointerup', up); pad.addEventListener('pointercancel', up);
@@ -127,14 +155,109 @@ function buildRemote(el) {
   el.querySelector('.c').onclick = recenter;
   el.querySelector('.sensor-btn').onclick = async () => {
     const ok = await enableSensors();
-    toast(ok ? '📡 Visée activée : pointe l\'écran !' : 'Capteurs non autorisés — utilise le pavé');
-    updateSensorBtns(); recenter();
+    toast(ok ? '📡 Visée activée : pointe le centre de l\'écran et appuie sur 🎯' : 'Capteurs non autorisés — utilise le pavé');
+    ptr.needCenter = true; updateSensorBtns();
   };
+  el.querySelector('.calib-btn').onclick = startCalibration;
 }
 $$('.remote').forEach(buildRemote);
 function updateSensorBtns() {
   const need = profile && profile.settings.gyroPointer && !sensors.ok;
   $$('.sensor-btn').forEach(b => b.style.display = need ? '' : 'none');
+  $$('.calib-btn').forEach(b => { b.style.display = need ? 'none' : ''; b.classList.toggle('todo', !!profile && !profile.settings.calib); });
+}
+
+// =====================================================================
+// Calibrage : 5 cibles à viser sur l'écran, puis le volant
+// =====================================================================
+const CAL_POINTS = [[0.5, 0.5], [0.12, 0.16], [0.88, 0.16], [0.88, 0.84], [0.12, 0.84]];
+const cal = { step: 0, samples: [], wheel: null, phase: 'aim' };
+async function startCalibration() {
+  if (!connected()) return;
+  if (!(await enableSensors())) { toast('Autorise les capteurs pour calibrer'); return; }
+  cal.step = 0; cal.samples = []; cal.phase = 'aim'; cal.wheel = null;
+  go('vCalib'); renderCal();
+  client.send({ t: 'cal', step: 0, total: CAL_POINTS.length, x: CAL_POINTS[0][0], y: CAL_POINTS[0][1] });
+}
+function renderCal() {
+  const box = $('#calBox');
+  $('#vCalib').classList.toggle('wheel', cal.phase !== 'aim');
+  layoutCal();
+  if (cal.phase === 'aim') {
+    const dots = CAL_POINTS.map((_, i) => `<i class="${i < cal.step ? 'done' : i === cal.step ? 'now' : ''}"></i>`).join('');
+    box.innerHTML = `<div class="cal-step">Visée · cible ${cal.step + 1}/${CAL_POINTS.length}</div>
+      <h2>Vise la cible <b style="color:var(--me)">n°${cal.step + 1}</b> sur l'écran</h2>
+      <p class="muted">Pointe le haut du téléphone vers la cible, comme une télécommande, puis appuie sur A sans bouger.</p>
+      <div class="cal-dots">${dots}</div>
+      <button class="rb a cal-a" id="calA">A</button>
+      <div class="cal-row"><button class="chip" id="calRedo">↺ Recommencer</button><button class="chip" id="calSkip">Passer au volant ›</button><button class="chip" id="calCancel">✕ Annuler</button></div>`;
+    $('#calA').onclick = calAim;
+    $('#calRedo').onclick = startCalibration;
+    $('#calSkip').onclick = () => { client.send({ t: 'cal', step: -1 }); startWheel(); };
+  } else if (cal.phase === 'wheel0') {
+    box.innerHTML = `<div class="cal-step">Volant · 1/2</div><h2>Tiens le téléphone comme un volant, bien droit</h2>
+      <p class="muted">À l'horizontale, comme pendant une course.</p><button class="big-btn" id="calW">OK, je le tiens droit</button><button class="chip" id="calCancel">✕ Annuler</button>`;
+    $('#calW').onclick = () => { if (!cal.wheelNow) return toast('Bouge un peu le téléphone…'); cal.wheel = { a0: cal.wheelNow }; cal.phase = 'wheel1'; vibrate(30); renderCal(); };
+  } else if (cal.phase === 'wheel1') {
+    box.innerHTML = `<div class="cal-step">Volant · 2/2</div><h2>Tourne le volant vers la <b style="color:var(--me)">DROITE</b></h2>
+      <p class="muted">Comme pour prendre un virage à droite, puis appuie.</p><button class="big-btn" id="calW">OK, je tourne à droite</button><button class="chip" id="calCancel">✕ Annuler</button>`;
+    $('#calW').onclick = finishWheel;
+  }
+  const c = $('#calCancel'); if (c) c.onclick = () => { client.send({ t: 'cal', step: -1 }); followScreen(true); };
+}
+function calAim() {
+  if (!sensors.gotOrient) { toast('Pas de données du gyroscope 😕'); return; }
+  const { u, v } = aimAverage();
+  cal.samples.push([u, v, ...CAL_POINTS[cal.step]]);
+  vibrate(40);
+  cal.step++;
+  if (cal.step < CAL_POINTS.length) {
+    client.send({ t: 'cal', step: cal.step, total: CAL_POINTS.length, x: CAL_POINTS[cal.step][0], y: CAL_POINTS[cal.step][1] });
+    renderCal();
+    return;
+  }
+  client.send({ t: 'cal', step: -1 });
+  const fit = fitAim(cal.samples);
+  if (!fit) { toast('Calibrage raté : vise bien chaque cible. On recommence !', 3500); setTimeout(startCalibration, 600); return; }
+  profile.settings.calib = fit.gains; saveProfile(profile);
+  ptr.cx = fit.cx; ptr.cy = fit.cy; ptr.needCenter = false;
+  toast('🎯 Visée calibrée !');
+  startWheel();
+}
+// Moindres carrés : [u v 1]·[a b c] = x  (corrige automatiquement les sens inversés)
+function solve3(A, B) {
+  const det = m => m[0][0] * (m[1][1] * m[2][2] - m[1][2] * m[2][1]) - m[0][1] * (m[1][0] * m[2][2] - m[1][2] * m[2][0]) + m[0][2] * (m[1][0] * m[2][1] - m[1][1] * m[2][0]);
+  const D = det(A); if (Math.abs(D) < 1e-9) return null;
+  return [0, 1, 2].map(i => det(A.map((r, k) => r.map((x, j) => j === i ? B[k] : x))) / D);
+}
+function fitAim(S) {
+  const A = [[0, 0, 0], [0, 0, 0], [0, 0, 0]], Bx = [0, 0, 0], By = [0, 0, 0];
+  for (const [u, v, x, y] of S) { const r = [u, v, 1]; for (let i = 0; i < 3; i++) { for (let j = 0; j < 3; j++) A[i][j] += r[i] * r[j]; Bx[i] += r[i] * x; By[i] += r[i] * y; } }
+  const fx = solve3(A, Bx), fy = solve3(A, By);
+  if (!fx || !fy) return null;
+  // il faut avoir vraiment bougé : au moins ~6° pour traverser l'écran
+  const spanX = Math.hypot(fx[0], fx[1]), spanY = Math.hypot(fy[0], fy[1]);
+  if (spanX > 0.17 || spanY > 0.17 || spanX < 0.004 || spanY < 0.004) return null;
+  return { gains: { ax: fx[0], bx: fx[1], ay: fy[0], by: fy[1] }, cx: fx[2], cy: fy[2] };
+}
+
+function startWheel() { cal.phase = 'wheel0'; cal.wheelNow = null; go('vCalib'); renderCal(); }
+function calWheelSample(a) { if (Math.hypot(a.x, a.y) > 2.5) cal.wheelNow = Math.atan2(a.y, a.x) * DEG; }
+function finishWheel() {
+  let d = cal.wheelNow - cal.wheel.a0; while (d > 180) d -= 360; while (d < -180) d += 360;
+  if (Math.abs(d) < 8) { toast('Tourne un peu plus franchement vers la droite'); return; }
+  profile.settings.tiltSign = Math.sign(d);
+  profile.settings.tiltRange = clamp(Math.abs(d) * 1.1, 18, 45);
+  saveProfile(profile);
+  vibrate([60, 40, 60]);
+  toast('✅ Calibrage terminé !');
+  followScreen(true);
+}
+function layoutCal() {
+  const v = $('#vCalib');
+  const rot = cal.phase !== 'aim' && innerHeight > innerWidth;
+  v.classList.toggle('rot', rot);
+  v.style.setProperty('--W', innerWidth + 'px'); v.style.setProperty('--H', innerHeight + 'px');
 }
 
 // =====================================================================
@@ -419,7 +542,7 @@ function layoutPad() {
   pad.classList.toggle('rot', rot);
   pad.style.setProperty('--W', W + 'px'); pad.style.setProperty('--H', H + 'px');
 }
-addEventListener('resize', () => { if (currentView === 'vPad') layoutPad(); });
+addEventListener('resize', () => { if (currentView === 'vPad') layoutPad(); if (currentView === 'vCalib') layoutCal(); });
 const isRot = () => $('#vPad').classList.contains('rot');
 
 const STEER_MODES = ['tilt', 'touch', 'buttons'];
@@ -448,7 +571,7 @@ function tiltFromGravity(a) {
   const ang = Math.atan2(a.y, a.x) * DEG;
   if (tiltNeutral === null) tiltNeutral = ang;
   let d = ang - tiltNeutral; while (d > 180) d -= 360; while (d < -180) d += 360;
-  let s = d / (32 / profile.settings.sensitivity);
+  let s = (profile.settings.tiltSign || 1) * d / ((profile.settings.tiltRange || 32) / profile.settings.sensitivity);
   if (Math.abs(s) < 0.05) s = 0;
   tiltSteer = clamp(s, -1, 1);
   const ind = $('#tiltInd div'); if (ind) ind.style.transform = `translateX(${tiltSteer * 100}%)`;
@@ -556,4 +679,4 @@ if (profile) afterProfileReady(); else { renderSetup(); go('vSetup'); }
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 
 // Accès debug (tests)
-window.speedlyPad = { onMsg, go, game, ptr, get profile() { return profile; }, _fakeClient() { client = { send() {}, disconnect() {} }; } };
+window.speedlyPad = { onMsg, go, game, ptr, get profile() { return profile; }, _fakeClient() { window.__sent = []; client = { send(m) { window.__sent.push(m); }, disconnect() {} }; } };

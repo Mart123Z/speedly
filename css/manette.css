@@ -163,3 +163,18 @@ input[type=range] { width: 100%; accent-color: var(--accent); }
 .pad-msg.on { opacity: 1; transform: translate(-50%, -50%) scale(1); }
 .pad-pausebox { position: absolute; inset: 0; background: rgba(10,8,30,.8); display: none; align-items: center; justify-content: center; z-index: 5; }
 .pad-pausebox.on { display: flex; }
+
+/* ----- Calibrage ----- */
+.calib-btn { padding: 12px; border-radius: 16px; background: var(--card); border: 2px solid var(--line); font-weight: 800; }
+.calib-btn.todo { border-color: var(--accent); background: rgba(255,194,26,.15); }
+#vCalib.active { position: fixed; inset: 0; overflow: hidden; }
+.cal-wrap { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: max(20px, env(safe-area-inset-top)) 20px max(20px, env(safe-area-inset-bottom)); }
+#vCalib.rot .cal-wrap { inset: auto; top: 0; left: var(--W); width: var(--H); height: var(--W); transform-origin: top left; transform: rotate(90deg); }
+.cal-box { width: 100%; max-width: 520px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 14px; }
+.cal-box h2 { font-family: var(--display); margin: 0; font-size: 26px; }
+.cal-step { text-transform: uppercase; letter-spacing: 1.5px; font-size: 13px; color: var(--muted); font-weight: 800; }
+.cal-dots { display: flex; gap: 10px; }
+.cal-dots i { width: 16px; height: 16px; border-radius: 50%; background: rgba(255,255,255,.15); }
+.cal-dots i.done { background: var(--green); } .cal-dots i.now { background: var(--me); box-shadow: 0 0 12px var(--me); }
+.cal-a { width: 170px; height: 170px !important; border-radius: 50% !important; font-size: 70px !important; margin: 10px 0; }
+.cal-row { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }

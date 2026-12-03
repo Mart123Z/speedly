@@ -183,3 +183,14 @@ body[data-screen="race"] .topbar { display: none; }
   .slots { min-height: 380px; }
   .pbar { display: none; }
 }
+
+/* ----- Cibles de calibrage ----- */
+.cal-target { position: absolute; width: 0; height: 0; transition: left .35s, top .35s; }
+.ct-ring { position: absolute; left: -60px; top: -60px; width: 120px; height: 120px; border-radius: 50%; border: 8px solid var(--slot); box-shadow: 0 0 0 10px rgba(255,255,255,.85), 0 0 40px var(--slot); animation: ctp 1.2s infinite; background: radial-gradient(circle, #fff 0 10px, transparent 11px); }
+@keyframes ctp { 50% { transform: scale(1.12); } }
+.ct-num { position: absolute; left: -16px; top: -100px; width: 32px; text-align: center; font-family: var(--display); font-size: 26px; text-shadow: 0 3px 0 rgba(0,0,0,.5); }
+.ct-label { position: absolute; left: 80px; top: -30px; white-space: nowrap; background: var(--slot); padding: 8px 16px; border-radius: 16px; font-weight: 800; box-shadow: 0 4px 0 rgba(0,0,0,.4); font-size: 18px; }
+.ct-label small { font-weight: 600; opacity: .85; }
+.cal-target.left .ct-label { left: auto; right: 80px; }
+.cal-target.up .ct-num { top: 70px; }
+body.calibrating #cursors { background: rgba(10,8,30,.72); transition: background .3s; }
